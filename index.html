@@ -744,6 +744,41 @@ function renderFeatured(){
       for(const group of groups)if(group[row])add(group[row]);
     }
   }
+  // Distribute brands across the entire looping reel; within each brand, mix work categories.
+  // If one group dominates, spread it evenly between the other groups instead of leaving a long tail.
+  function mixGroups(groups){
+    const queues=groups.filter(g=>g.length).map(g=>g.slice());
+    if(queues.length<2)return queues.flat();
+    const total=queues.reduce((n,g)=>n+g.length,0);
+    const largest=queues.reduce((a,b)=>b.length>a.length?b:a);
+    if(largest.length>total-largest.length){
+      const others=mixGroups(queues.filter(g=>g!==largest));
+      const result=[];
+      for(let i=0;i<others.length;i++){
+        result.push(others[i],...largest.slice(Math.floor(i*largest.length/others.length),Math.floor((i+1)*largest.length/others.length)));
+      }
+      return result;
+    }
+    const result=[];let previous=null;
+    while(result.length<total){
+      const next=queues.filter(g=>g.length&&g!==previous).sort((a,b)=>b.length-a.length)[0]||queues.find(g=>g.length);
+      result.push(next.shift());previous=next;
+    }
+    return result;
+  }
+  function groupBy(list,key){
+    const groups=new Map();
+    for(const p of list){
+      const k=key(p);
+      if(!groups.has(k))groups.set(k,[]);
+      groups.get(k).push(p);
+    }
+    return [...groups.values()];
+  }
+  featuredProjects=mixGroups(
+    groupBy(featuredProjects,p=>(p.brand||'').trim().normalize('NFC').toLocaleLowerCase('vi'))
+      .map(group=>mixGroups(groupBy(group,workCategory)))
+  );
   $('san-pham').hidden=!featuredProjects.length;
   reel.replaceChildren();
   for(const project of featuredProjects){
