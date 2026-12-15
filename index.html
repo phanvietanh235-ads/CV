@@ -337,7 +337,7 @@ h1,h2,h3,h4{max-width:100%}
   font-size:15px;line-height:1.5;font-weight:650;color:inherit
 }
 .work-link:is(:hover,:focus-visible) strong{color:var(--gold-bronze);text-decoration:underline;text-underline-offset:3px}
-.work-link:not(.is-design):is(:hover,:focus-visible) img{transform:scale(1.035)}
+.work-link:not(.is-design):not(.has-video-ratio):is(:hover,:focus-visible) img{transform:scale(1.035)}
 .work-link:focus-visible{outline-offset:-2px}
 @media(max-width:570px){
   #san-pham:not([hidden]){grid-template-columns:1fr;gap:14px;padding-bottom:20px}
@@ -772,9 +772,9 @@ function setReelVideoThumb(project,poster,link){
   const asset=project.assets.find(a=>a.type==='youtube');
   const vid=asset&&yt(asset.url);
   if(!vid)return false;
-  const shorts=/\/shorts\//i.test(asset.url);
-  // Known square social artwork; prefer detected picture bounds when available.
-  const fallbackRatio=vid==='RGjdEW2y02Y'?1:shorts?9/16:16/9;
+  // Shorts can be square, landscape or portrait. URL type is not a picture ratio.
+  // A temporary square slot for these two social projects avoids a narrow flash.
+  const fallbackRatio=['RGjdEW2y02Y','wmRmznpLPyQ'].includes(vid)?1:16/9;
   link.style.setProperty('--media-ratio',String(fallbackRatio));
   const img=el('img');
   img.alt='';img.decoding='async';img.loading='eager';
@@ -814,16 +814,11 @@ function setReelVideoThumb(project,poster,link){
     if(!Number.isFinite(natural)||natural<=0){next();return;}
     let crop=reelPictureBounds(img);
     if(crop.empty){rejected.add(current.size);next();return;}
-    // If pixel inspection is unavailable, center the expected video format.
-    if(crop.w===1&&crop.h===1){
-      const target=shorts?fallbackRatio:(!crop.readable&&Math.abs(natural-4/3)<.04?16/9:natural);
-      if(natural>target){const w=target/natural;crop={...crop,x:(1-w)/2,w};}
-      else if(natural<target){const h=natural/target;crop={...crop,y:(1-h)/2,h};}
-    }
-    let ratio=natural*crop.w/crop.h;
-    // Guard extreme ratios without stretching the image.
-    if(ratio>3){const w=crop.w*3/ratio;crop.x+=(crop.w-w)/2;crop.w=w;ratio=3;}
-    if(ratio<.3){const h=crop.h*ratio/.3;crop.y+=(crop.h-h)/2;crop.h=h;ratio=.3;}
+    // Preserve the entire artwork unless pixel inspection confirms symmetrical bars.
+    // In particular, never force 9:16 simply because the URL is a YouTube Short.
+    // If canvas access fails, show the source at its native aspect ratio.
+    const ratio=natural*crop.w/crop.h;
+    if(!Number.isFinite(ratio)||ratio<=0){next();return;}
     link.style.setProperty('--media-ratio',String(ratio));
     Object.assign(img.style,{width:100/crop.w+'%',height:100/crop.h+'%',left:-100*crop.x/crop.w+'%',top:-100*crop.y/crop.h+'%',right:'auto',bottom:'auto'});
     img.classList.add('is-ready');
