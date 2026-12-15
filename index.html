@@ -345,8 +345,17 @@ if(Array.isArray(window.PORTFOLIO_DESIGNS)){
     }
   }
 }
-const categories=['Video & TVC','Quay dựng','Motion Graphics','Motion Graphics kết hợp 3D','Motion Graphics kết hợp AI','Sản xuất tổng hợp','Hậu kỳ video hợp tác quốc tế','Thiết kế & Key Visual','3D / VFX / Motion','AI Visual & Video','Sự kiện & Livestream','Đào tạo & Xây dựng đội ngũ','IT & Hạ tầng Media','Điều phối Agency'];
-const phases=[{id:'before2022',index:'01 / BEFORE 2022',title:'Trước năm 2022',desc:'Các thiết kế, video và dự án từng thực hiện trong giai đoạn trước 2022, bao gồm Vinamilk và các nhãn hàng khác.'},{id:'phunong',index:'02 / PHÚ NÔNG',title:'Giai đoạn tại Phú Nông',desc:'Các sản phẩm truyền thông nông nghiệp, thiết kế, video, sự kiện và minh chứng năng lực quản lý sản xuất tại Công ty TNHH Phú Nông.'}];
+const socialGraphics='Đồ họa Social';
+const categories=[
+  'Thiết kế & Key Visual',socialGraphics,'Hậu kỳ video hợp tác quốc tế',
+  'Quay dựng','Sự kiện & Livestream','Motion Graphics','Motion Graphics kết hợp 3D',
+  'Motion Graphics kết hợp AI','Sản xuất tổng hợp','Video & TVC','3D / VFX / Motion',
+  'AI Visual & Video','Đào tạo & Xây dựng đội ngũ','IT & Hạ tầng Media','Điều phối Agency'
+];
+const phases=[
+  {id:'phunong',index:'01 / PHÚ NÔNG',title:'Giai đoạn tại Phú Nông',desc:'Các sản phẩm truyền thông nông nghiệp, thiết kế, video, sự kiện và minh chứng năng lực quản lý sản xuất tại Công ty TNHH Phú Nông.'},
+  {id:'before2022',index:'02 / BEFORE 2022',title:'Trước năm 2022',desc:'Các dự án thực hiện trước năm 2022 cho Vinamilk và các nhãn hàng khác.'}
+];
 const phaseFilters={};
 function phaseOf(p){if(phases.some(a=>a.id===p.phase))return p.phase;let y=String(p.year||'').trim();if(/^20\d{2}$/.test(y)&&Number(y)<2022)return 'before2022';if(/phú\s*nông/i.test(p.brand||''))return 'phunong';return 'unassigned'}
 let data=structuredClone(seed),editingId=null,staged=[],busy=false,db=null,preview=false,portraitRemove=false,toastTimer;
@@ -363,7 +372,42 @@ function readDB(){return new Promise((resolve,reject)=>{let q=db.transaction('dr
 async function persist(){if(IS_PUBLIC)return;try{if(!db)throw Error('Không có lưu trữ');await new Promise((resolve,reject)=>{let tx=db.transaction('draft','readwrite');tx.objectStore('draft').put(data,'portfolio');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});$('saveStatus').textContent='• Đã lưu trên trình duyệt này'}catch(e){$('saveStatus').textContent='• Chưa lưu bền vững — hãy xuất website';notify('Không lưu được vào bộ nhớ trình duyệt. Dữ liệu vẫn còn trong phiên này; hãy xuất website ngay.')}}
 function contactLink(label,href){let a=el('a','btn',label);a.href=href;if(/^https?:/.test(href)){a.target='_blank';a.rel='noopener noreferrer'}$('contactLinks').append(a)}
 function renderProfile(){let p=data.profile,old=$('portrait').querySelector('img');old?.remove();if(p.portrait){let im=el('img');im.src=p.portrait;im.alt='Chân dung Phan Việt Anh';$('portrait').prepend(im)}$('contactLinks').replaceChildren();if(p.email)contactLink('Email: '+p.email,'mailto:'+p.email);if(p.phone)contactLink('Điện thoại: '+p.phone,'tel:'+p.phone.replace(/[^\d+]/g,''));if(validUrl(p.social))contactLink('Hồ sơ mạng xã hội ↗',validUrl(p.social))}
-function renderFilters(wrap,phase,list){let selected=phaseFilters[phase]||'Tất cả';let present=categories.filter(c=>list.some(p=>p.category===c)||['Video & TVC','Thiết kế & Key Visual'].includes(c));if(selected!=='Tất cả'&&!present.includes(selected))selected='Tất cả';phaseFilters[phase]=selected;['Tất cả',...present].forEach(c=>{let b=el('button',c===selected?'active':'',c);b.type='button';b.setAttribute('aria-pressed',String(c===selected));b.onclick=()=>{phaseFilters[phase]=c;renderProjects()};wrap.append(b)})}
+// Social videos keep their original motion technique for filtering and project details.
+function workCategory(p){
+  if(phaseOf(p)==='phunong' && p.category?.startsWith('Motion Graphics') && /^Social\b/i.test(p.title))return socialGraphics;
+  return p.category;
+}
+function matchesCategory(p,filter){
+  return filter==='Tất cả' || p.category===filter || workCategory(p)===filter;
+}
+function renderFilters(wrap,phase,list){
+  const present=categories.filter(c=>list.some(p=>matchesCategory(p,c)));
+  const selected=present.includes(phaseFilters[phase])?phaseFilters[phase]:'Tất cả';
+  phaseFilters[phase]=selected;
+  for(const name of ['Tất cả',...present]){
+    const b=el('button',name===selected?'active':'',name);
+    b.type='button';
+    b.setAttribute('aria-pressed',String(name===selected));
+    b.onclick=()=>{phaseFilters[phase]=name;renderProjects()};
+    wrap.append(b);
+  }
+}
+function projectGroups(phase,list){
+  const selected=phaseFilters[phase];
+  const groups=new Map();
+  // Use the filter order for Phú Nông and keep each project's position within its group.
+  if(phase==='phunong' && selected==='Tất cả'){
+    for(const category of categories)groups.set(category,[]);
+  }
+  for(const p of list){
+    const category=selected==='Tất cả'?workCategory(p):selected;
+    const name=phase==='before2022' && category==='Video & TVC'?(p.brand||'Các video khác'):category;
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name).push(p);
+  }
+  for(const [name,items] of groups)if(!items.length)groups.delete(name);
+  return groups;
+}
 function youtubeThumbnail(a, eager=false){
  let vid=yt(a.url); if(!vid)return null;
  let im=el('img'); im.alt='Thumbnail YouTube — '+(a.name||'Video'); im.loading=eager?'eager':'lazy'; im.decoding='async'; im.referrerPolicy='no-referrer';
@@ -418,8 +462,9 @@ function cover(p,b){
     v.src=a.url;v.preload='metadata';v.muted=true;v.playsInline=true;b.append(v);
   }
 }
-function renderProjects(){let root=$('phaseSections');root.replaceChildren();let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');block.append(wrap);root.append(block);let list=all.filter(p=>phaseFilters[phase.id]==='Tất cả'||p.category===phaseFilters[phase.id]);if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
-let buckets=new Map();list.forEach(p=>{let name=phase.id==='before2022'&&p.category==='Video & TVC'?(p.brand||'Các video khác'):p.category;if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(p)});buckets.forEach((items,name)=>{let group=el('div','library-group'),heading=el('div','library-group-head');heading.append(el('h4','',name),el('span','',items.length+' mục'));group.append(heading);let cards=el('div','projects');group.append(cards);wrap.append(group);items.forEach(p=>{let card=el('article','project'),b=el('button','thumb');b.setAttribute('aria-label','Xem '+p.title);b.append(el('span','placeholder',p.assets.some(a=>a.type==='youtube')?'VIDEO':p.category.split(' & ')[0].toUpperCase()));cover(p,b);b.append(el('span','overlay',p.assets.some(a=>a.type==='youtube')?'▶ Xem video':p.assets.length+' minh chứng · Xem ↗'));b.onclick=()=>viewProject(p);let info=el('div','info');info.append(el('div','pill',p.category),el('h3','',p.title));let meta=[p.brand,p.year].filter(Boolean).join(' · ');if(meta)info.append(el('div','meta',meta));if(p.role)info.append(el('p','', 'Vai trò: '+p.role));let actions=el('div','project-actions'),v=el('button','', p.assets.some(a=>a.type==='youtube')?'Xem video ↗':'Xem dự án ↗');v.onclick=()=>viewProject(p);actions.append(v);if(!IS_PUBLIC){let edit=el('button','edit-only','Sửa');edit.onclick=()=>openProject(p);let del=el('button','edit-only danger','Xóa');del.onclick=async()=>{if(confirm('Xóa dự án “'+p.title+'”?')){data.projects=data.projects.filter(x=>x.id!==p.id);renderProjects();await persist()}};actions.append(edit,del)}card.append(b,info,actions);cards.append(card)})})});applyDynamicEffects()}
+function renderProjects(){let root=$('phaseSections');root.replaceChildren();let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');block.append(wrap);root.append(block);const list=all.filter(p=>matchesCategory(p,phaseFilters[phase.id]));if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
+const buckets=projectGroups(phase.id,list);
+buckets.forEach((items,name)=>{let group=el('div','library-group'),heading=el('div','library-group-head');heading.append(el('h4','',name),el('span','',items.length+' mục'));group.append(heading);let cards=el('div','projects');group.append(cards);wrap.append(group);items.forEach(p=>{let card=el('article','project'),b=el('button','thumb');b.setAttribute('aria-label','Xem '+p.title);b.append(el('span','placeholder',p.assets.some(a=>a.type==='youtube')?'VIDEO':p.category.split(' & ')[0].toUpperCase()));cover(p,b);b.append(el('span','overlay',p.assets.some(a=>a.type==='youtube')?'▶ Xem video':p.assets.length+' minh chứng · Xem ↗'));b.onclick=()=>viewProject(p);let info=el('div','info');info.append(el('div','pill',p.category),el('h3','',p.title));let meta=[p.brand,p.year].filter(Boolean).join(' · ');if(meta)info.append(el('div','meta',meta));if(p.role)info.append(el('p','', 'Vai trò: '+p.role));let actions=el('div','project-actions'),v=el('button','', p.assets.some(a=>a.type==='youtube')?'Xem video ↗':'Xem dự án ↗');v.onclick=()=>viewProject(p);actions.append(v);if(!IS_PUBLIC){let edit=el('button','edit-only','Sửa');edit.onclick=()=>openProject(p);let del=el('button','edit-only danger','Xóa');del.onclick=async()=>{if(confirm('Xóa dự án “'+p.title+'”?')){data.projects=data.projects.filter(x=>x.id!==p.id);renderProjects();await persist()}};actions.append(edit,del)}card.append(b,info,actions);cards.append(card)})})});applyDynamicEffects()}
 function renderAssets(){let wrap=$('assetList');wrap.replaceChildren();staged.forEach((a,i)=>{let row=el('div','asset-row'),s=el('span','',({image:'Ảnh',video:'Video',youtube:'YouTube',drive:'Drive',link:'Link'}[a.type]||'Tệp')+' · '+a.name);let b=el('button','danger','Bỏ');b.type='button';b.onclick=()=>{staged.splice(i,1);renderAssets()};row.append(s,b);wrap.append(row)})}
 function openProject(p,phase="",category=""){if(busy)return;editingId=p?.id||null;staged=p?structuredClone(p.assets):[];$('projectForm').reset();$('formTitle').textContent=p?'Chỉnh sửa dự án':'Thêm dự án';$('projectName').value=p?.title||'';$('phase').value=p?(phaseOf(p)==='unassigned'?'':phaseOf(p)):phase;$('category').value=p?.category||(categories.includes(category)?category:categories[0]);$('brand').value=p?.brand||'';$('year').value=p?.year||'';$('projectRole').value=p?.role||'';$('description').value=p?.description||'';$('formError').textContent='';renderAssets();$('projectDialog').showModal()}
 function addURL(){let s=$('assetUrl').value.trim();if(!s)return false;try{staged.push(linkAsset(s));$('assetUrl').value='';$('formError').textContent='';renderAssets();return true}catch(e){$('formError').textContent=e.message;return false}}
