@@ -2,7 +2,7 @@
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    const match = /^\/__ytthumb\/([A-Za-z0-9_-]{11})\/(maxresdefault|sddefault|hqdefault|mqdefault|default)\.jpg$/.exec(path);
+    const match = /^\/__ytthumb\/([A-Za-z0-9_-]{11})\/(maxresdefault|sddefault|hqdefault|mqdefault|default|0|1|2|3)\.jpg$/.exec(path);
     if (!path.startsWith('/__ytthumb/')) return env.ASSETS.fetch(request);
     if (!match) return new Response('Not found', {status:404});
     if (!['GET','HEAD'].includes(request.method)) return new Response('Method not allowed', {status:405});
