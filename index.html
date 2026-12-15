@@ -370,12 +370,6 @@ body[data-mode=product] :is(.profile-header,#profileMain,.profile-footer){displa
   #productPage .landing-top{padding:12px 0}
 }
 
-/* Video covers: use the real visible frame, not YouTube's letterboxed canvas. */
-.thumb.has-yt,.thumb.has-video,.youtube-preview{aspect-ratio:var(--video-ratio,1.7777778);min-height:0}
-.thumb.has-yt img,.work-poster.has-yt img,.youtube-preview img{position:absolute;max-width:none;max-height:none;object-fit:fill;transition:none!important}
-.project:hover .thumb.has-yt img,.work-link.has-video-ratio:is(:hover,:focus-visible) .work-poster img{transform:none!important;filter:none!important}
-.thumb.has-video video{object-fit:contain}
-.youtube-preview{width:min(100%,calc(70vh * var(--video-ratio,1.7777778)));margin-inline:auto}
 #featuredReel .work-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;max-width:100%;font-size:10px}
 #featuredReel .work-link strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;min-height:1.45em}
 </style></head><body class="public" data-mode="home">
@@ -622,35 +616,13 @@ function projectGroups(phase,list,selected=phaseFilters[phase]){
   for(const [name,items] of groups)if(!items.length)groups.delete(name);
   return groups;
 }
-function applyVideoCrop(img,frame,ratioTarget=frame,asset){
-  if(!frame||!img.naturalWidth||!img.naturalHeight)return;
-  const natural=img.naturalWidth/img.naturalHeight;
-  let crop=reelPictureBounds(img);
-  // Known square artwork; fallback only when the browser cannot inspect pixels.
-  if(crop.w===1&&crop.h===1&&yt(asset.url)==='RGjdEW2y02Y'&&natural>1.15){
-    const width=1/natural;
-    crop={x:(1-width)/2,y:0,w:width,h:1};
-  }
-  const ratio=natural*crop.w/crop.h;
-  ratioTarget.style.setProperty('--video-ratio',String(ratio));
-  if(ratioTarget!==frame)ratioTarget.style.setProperty('--media-ratio',String(ratio));
-  Object.assign(img.style,{width:100/crop.w+'%',height:100/crop.h+'%',left:-100*crop.x/crop.w+'%',top:-100*crop.y/crop.h+'%',right:'auto',bottom:'auto'});
-}
-function youtubeThumbnail(a,eager=false,compact=false,onReady=null){
-  const vid=yt(a.url);if(!vid)return null;
-  const im=el('img');im.alt='Thumbnail YouTube — '+(a.name||'Video');im.loading=eager?'eager':'lazy';im.decoding='async';im.referrerPolicy='no-referrer';
-  const sizes=['maxresdefault','sddefault','hqdefault','mqdefault','default'];
-  const sources=[];
-  if(/^https?:$/.test(location.protocol))for(const size of sizes)sources.push('/__ytthumb/'+vid+'/'+size+'.jpg');
-  for(const size of sizes)sources.push('https://i.ytimg.com/vi/'+vid+'/'+size+'.jpg');
-  let i=0;
-  const next=()=>{if(i<sources.length)im.src=sources[i++];else im.remove()};
-  im.onerror=next;
-  im.onload=()=>{
-    if(im.naturalWidth<=120&&i<sources.length){next();return;}
-    if(onReady)onReady(im);else applyVideoCrop(im,im.parentElement,im.parentElement,a);
-  };
-  next();return im;
+function youtubeThumbnail(a,eager=false,compact=false){
+ let vid=yt(a.url); if(!vid)return null;
+ let im=el('img'); im.alt='Thumbnail YouTube — '+(a.name||'Video'); im.loading=eager?'eager':'lazy'; im.decoding='async'; im.referrerPolicy='no-referrer';
+ let sizes=compact?['mqdefault','hqdefault','default']:['maxresdefault','hqdefault','mqdefault','default'], i=0;
+ const next=()=>{i++;if(i<sizes.length)load();else im.remove()};
+ const load=()=>{im.src='https://i.ytimg.com/vi/'+vid+'/'+sizes[i]+'.jpg'};
+ im.onload=()=>{if(i<2&&im.naturalWidth<=120)next()}; im.onerror=next; load();return im;
 }
 const isSquareImage=a=>a.width>0 && a.width===a.height;
 async function setImageThumbnail(img,images){
@@ -695,7 +667,7 @@ function cover(p,b,compact=false){
     b.append(el('span','yt-play','▶'));
   }else if(a?.type==='video'){
     const v=el('video');
-    v.src=a.url;v.preload='metadata';v.muted=true;v.playsInline=true;b.classList.add('has-video');v.addEventListener('loadedmetadata',()=>{if(v.videoWidth&&v.videoHeight)b.style.setProperty('--video-ratio',String(v.videoWidth/v.videoHeight))},{once:true});b.append(v);
+    v.src=a.url;v.preload='metadata';v.muted=true;v.playsInline=true;b.append(v);
   }
 }
 function renderProjects(){let root=$('phaseSections');root.replaceChildren();let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');block.append(wrap);root.append(block);const list=all.filter(p=>matchesCategory(p,phaseFilters[phase.id]));if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
@@ -775,7 +747,7 @@ function reelPictureBounds(img){
     function blackLine(pos,vertical){
       const size=vertical?sh:sw;let n=0;
       for(let k=0;k<size;k++)if(vertical?dark(pos,k):dark(k,pos))n++;
-      return n/size>=.95;
+      return n/size>=.98;
     }
     function edges(vertical){
       const size=vertical?sw:sh;let a=0,b=0;
@@ -792,12 +764,38 @@ function reelPictureBounds(img){
 }
 function setReelVideoThumb(project,poster,link){
   const asset=project.assets.find(a=>a.type==='youtube');
-  if(!asset||!yt(asset.url))return false;
+  if(!asset)return false;
+  const vid=yt(asset.url);
+  if(!vid)return false;
+  const shorts=/\/shorts\//i.test(asset.url);
+  const img=el('img');
+  img.alt='';img.decoding='async';img.loading='lazy';
+  img.referrerPolicy='no-referrer';
   poster.classList.add('has-yt');link.classList.add('has-video-ratio');
-  if(/\/shorts\//i.test(asset.url))link.style.setProperty('--media-ratio','1');
-  const img=youtubeThumbnail(asset,false,true,im=>applyVideoCrop(im,poster,link,asset));
-  if(!img)return false;
-  poster.append(img,el('span','yt-play','▶'));
+  if(shorts)link.style.setProperty('--media-ratio','0.5625');
+  const sizes=['maxresdefault','sddefault','mqdefault','hqdefault','default'];
+  const sources=[];
+  if(/^https?:$/.test(location.protocol))for(const size of sizes)sources.push('/yt-thumb/'+vid+'/'+size+'.jpg');
+  for(const size of sizes)sources.push('https://i.ytimg.com/vi/'+vid+'/'+size+'.jpg');
+  let i=0;
+  function next(){
+    if(i<sources.length)img.src=sources[i++];
+    else img.remove();
+  }
+  img.onerror=next;
+  img.onload=()=>{
+    if(img.naturalWidth<=120&&i<sources.length){next();return;}
+    const natural=img.naturalWidth/img.naturalHeight;
+    let crop=reelPictureBounds(img);
+    if(shorts&&crop.w===1&&crop.h===1&&natural>1){
+      const width=.5625/natural;
+      crop={x:(1-width)/2,y:0,w:width,h:1};
+    }
+    const ratio=natural*crop.w/crop.h;
+    link.style.setProperty('--media-ratio',String(Math.max(.3,Math.min(3,ratio))));
+    Object.assign(img.style,{width:100/crop.w+'%',height:100/crop.h+'%',left:-100*crop.x/crop.w+'%',top:-100*crop.y/crop.h+'%',right:'auto',bottom:'auto'});
+  };
+  poster.append(img,el('span','yt-play','▶'));next();
   return true;
 }
 
