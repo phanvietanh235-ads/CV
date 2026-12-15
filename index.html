@@ -303,19 +303,21 @@ h1,h2,h3,h4{max-width:100%}
 }
 #featuredReel::-webkit-scrollbar{display:none}
 .work-link{
-  flex:none;width:calc(var(--media-height) * 16 / 9);max-width:92%;
+  flex:none;width:calc(var(--media-height) * var(--media-ratio,1.7777778));max-width:92%;
   display:flex;flex-direction:column;align-items:flex-start;gap:9px;
   color:var(--gold-ink);border-radius:13px;outline-offset:-2px
 }
-.work-link.is-design{width:var(--media-height)}
+.work-link.is-design{--media-ratio:1}
 .work-poster{
   position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate;width:100%;
-  height:var(--media-height);background:linear-gradient(135deg,#e6d9c7,#fcf8ee);border-radius:13px;
+  aspect-ratio:var(--media-ratio,1.7777778);background:linear-gradient(135deg,#e6d9c7,#fcf8ee);border-radius:13px;
   box-shadow:0 3px 9px #49382712;margin-bottom:3px
 }
 .work-poster::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid #49382724;pointer-events:none}
 .work-poster img,.work-poster video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
 .is-design .work-poster img{object-fit:contain}
+.work-poster.has-yt img{max-width:none;max-height:none;object-fit:fill;transition:none}
+.work-link.has-video-ratio:is(:hover,:focus-visible) .work-poster img{transform:none}
 .work-poster .yt-play{
   display:grid;place-items:center;position:absolute;left:12px;bottom:12px;
   height:32px;width:32px;padding-left:2px;border-radius:50%;background:#241d16c9;
@@ -723,62 +725,100 @@ let featuredProjects=[];
 const productHref=p=>'#san-pham/'+encodeURIComponent(p.id);
 const profileTitle=document.title;
 
+// Match each Home video thumbnail to the visible picture, excluding baked-in black bars.
+function reelPictureBounds(img){
+  const w=img.naturalWidth,h=img.naturalHeight;
+  const full={x:0,y:0,w:1,h:1};
+  if(!w||!h)return full;
+  try{
+    const canvas=document.createElement('canvas');
+    const sw=320,sh=Math.max(1,Math.round(sw*h/w));
+    canvas.width=sw;canvas.height=sh;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(img,0,0,sw,sh);
+    const pixels=ctx.getImageData(0,0,sw,sh).data;
+    function dark(x,y){
+      const i=(y*sw+x)*4;
+      return Math.max(pixels[i],pixels[i+1],pixels[i+2])<=24;
+    }
+    function blackLine(pos,vertical){
+      const size=vertical?sh:sw;let n=0;
+      for(let k=0;k<size;k++)if(vertical?dark(pos,k):dark(k,pos))n++;
+      return n/size>=.98;
+    }
+    function edges(vertical){
+      const size=vertical?sw:sh;let a=0,b=0;
+      while(a<Math.floor(size*.43)&&blackLine(a,vertical))a++;
+      while(b<Math.floor(size*.43)&&blackLine(size-1-b,vertical))b++;
+      // Only crop substantial, approximately symmetrical bars, not a naturally dark scene.
+      if(Math.min(a,b)<Math.max(2,Math.round(size*.015))||Math.abs(a-b)>Math.max(4,size*.035))return [0,0];
+      return [Math.min(a+1,Math.floor(size*.43)),Math.min(b+1,Math.floor(size*.43))];
+    }
+    const [l,r]=edges(true),[t,b]=edges(false);
+    if((sw-l-r)*(sh-t-b)<sw*sh*.13)return full;
+    return {x:l/sw,y:t/sh,w:(sw-l-r)/sw,h:(sh-t-b)/sh};
+  }catch{return full;}
+}
+function setReelVideoThumb(project,poster,link){
+  const asset=project.assets.find(a=>a.type==='youtube');
+  if(!asset)return false;
+  const vid=yt(asset.url);
+  if(!vid)return false;
+  const shorts=/\/shorts\//i.test(asset.url);
+  const img=el('img');
+  img.alt='';img.decoding='async';img.loading='lazy';
+  img.referrerPolicy='no-referrer';
+  poster.classList.add('has-yt');link.classList.add('has-video-ratio');
+  if(shorts)link.style.setProperty('--media-ratio','0.5625');
+  const sizes=['maxresdefault','sddefault','mqdefault','hqdefault','default'];
+  const sources=[];
+  if(/^https?:$/.test(location.protocol))for(const size of sizes)sources.push('/yt-thumb/'+vid+'/'+size+'.jpg');
+  for(const size of sizes)sources.push('https://i.ytimg.com/vi/'+vid+'/'+size+'.jpg');
+  let i=0;
+  function next(){
+    if(i<sources.length)img.src=sources[i++];
+    else img.remove();
+  }
+  img.onerror=next;
+  img.onload=()=>{
+    if(img.naturalWidth<=120&&i<sources.length){next();return;}
+    const natural=img.naturalWidth/img.naturalHeight;
+    let crop=reelPictureBounds(img);
+    if(shorts&&crop.w===1&&crop.h===1&&natural>1){
+      const width=.5625/natural;
+      crop={x:(1-width)/2,y:0,w:width,h:1};
+    }
+    const ratio=natural*crop.w/crop.h;
+    link.style.setProperty('--media-ratio',String(Math.max(.3,Math.min(3,ratio))));
+    Object.assign(img.style,{width:100/crop.w+'%',height:100/crop.h+'%',left:-100*crop.x/crop.w+'%',top:-100*crop.y/crop.h+'%',right:'auto',bottom:'auto'});
+  };
+  poster.append(img,el('span','yt-play','▶'));next();
+  return true;
+}
+
 function renderFeatured(){
   const reel=$('featuredReel');
-  featuredProjects=[];
-  // Home reel only: Vinamilk, Phú Nông design, Social videos, international collaborations.
-  const priority=[
-    p=>/^vinamilk$/i.test((p.brand||'').trim()),
-    p=>phaseOf(p)==='phunong' && workCategory(p)==='Thiết kế & Key Visual',
-    p=>phaseOf(p)==='phunong' && workCategory(p)===socialGraphics,
-    p=>phaseOf(p)==='phunong' && workCategory(p)==='Hậu kỳ video hợp tác quốc tế'
-  ];
-  const included=new Set();
-  const add=p=>{if(!included.has(p.id)){featuredProjects.push(p);included.add(p.id)}};
-  for(const match of priority)for(const p of data.projects)if(match(p))add(p);
-  // Keep the previous interleaved ordering for all other work.
-  for(const {id} of phases){
-    const projects=data.projects.filter(p=>phaseOf(p)===id&&!included.has(p.id));
-    const groups=[...projectGroups(id,projects,'Tất cả').values()];
-    for(let row=0;groups.some(group=>row<group.length);row++){
-      for(const group of groups)if(group[row])add(group[row]);
+  // Curate the Home reel; the complete libraries remain unchanged.
+  const vinamilk=data.projects.filter(p=>/^vinamilk$/i.test((p.brand||'').trim()));
+  const groups=['Thiết kế & Key Visual',socialGraphics,'Hậu kỳ video hợp tác quốc tế'].map(category=>
+    data.projects.filter(p=>phaseOf(p)==='phunong' && workCategory(p)===category));
+  const phunong=[];
+  for(let row=0;groups.some(group=>row<group.length);row++){
+    for(const group of groups)if(group[row])phunong.push(group[row]);
+  }
+  const result=[];
+  if(!vinamilk.length||!phunong.length)result.push(...vinamilk,...phunong);
+  else if(vinamilk.length<=phunong.length){
+    // Spread the larger Phú Nông group evenly across Vinamilk clips.
+    for(let i=0;i<vinamilk.length;i++){
+      result.push(vinamilk[i],...phunong.slice(Math.floor(i*phunong.length/vinamilk.length),Math.floor((i+1)*phunong.length/vinamilk.length)));
+    }
+  }else{
+    for(let i=0;i<phunong.length;i++){
+      result.push(...vinamilk.slice(Math.floor(i*vinamilk.length/phunong.length),Math.floor((i+1)*vinamilk.length/phunong.length)),phunong[i]);
     }
   }
-  // Distribute brands across the entire looping reel; within each brand, mix work categories.
-  // If one group dominates, spread it evenly between the other groups instead of leaving a long tail.
-  function mixGroups(groups){
-    const queues=groups.filter(g=>g.length).map(g=>g.slice());
-    if(queues.length<2)return queues.flat();
-    const total=queues.reduce((n,g)=>n+g.length,0);
-    const largest=queues.reduce((a,b)=>b.length>a.length?b:a);
-    if(largest.length>total-largest.length){
-      const others=mixGroups(queues.filter(g=>g!==largest));
-      const result=[];
-      for(let i=0;i<others.length;i++){
-        result.push(others[i],...largest.slice(Math.floor(i*largest.length/others.length),Math.floor((i+1)*largest.length/others.length)));
-      }
-      return result;
-    }
-    const result=[];let previous=null;
-    while(result.length<total){
-      const next=queues.filter(g=>g.length&&g!==previous).sort((a,b)=>b.length-a.length)[0]||queues.find(g=>g.length);
-      result.push(next.shift());previous=next;
-    }
-    return result;
-  }
-  function groupBy(list,key){
-    const groups=new Map();
-    for(const p of list){
-      const k=key(p);
-      if(!groups.has(k))groups.set(k,[]);
-      groups.get(k).push(p);
-    }
-    return [...groups.values()];
-  }
-  featuredProjects=mixGroups(
-    groupBy(featuredProjects,p=>(p.brand||'').trim().normalize('NFC').toLocaleLowerCase('vi'))
-      .map(group=>mixGroups(groupBy(group,workCategory)))
-  );
+  featuredProjects=[...new Map(result.map(p=>[p.id,p])).values()];
   $('san-pham').hidden=!featuredProjects.length;
   reel.replaceChildren();
   for(const project of featuredProjects){
@@ -786,8 +826,16 @@ function renderFeatured(){
     link.href=productHref(project);
     const poster=el('span','work-poster');
     poster.setAttribute('aria-hidden','true');
-    cover(project,poster,true);
-    if(project.assets.some(a=>a.type==='image'))link.classList.add('is-design');
+    if(project.assets.some(a=>a.type==='image')){
+      link.classList.add('is-design');
+      cover(project,poster,true);
+    }else if(!setReelVideoThumb(project,poster,link)){
+      cover(project,poster,true);
+      const video=poster.querySelector('video');
+      if(video)video.addEventListener('loadedmetadata',()=>{
+        if(video.videoWidth&&video.videoHeight)link.style.setProperty('--media-ratio',String(video.videoWidth/video.videoHeight));
+      },{once:true});
+    }
     link.append(poster,el('span','work-tag',workCategory(project)),el('strong','',project.title));
     reel.append(link);
   }
@@ -877,8 +925,8 @@ function enableFeaturedReel(){
   }else{visible=true;sync()}
 }
 
-function showProduct(index){
-  const p=featuredProjects[index],count=featuredProjects.length;
+function showProduct(index,directProject=null){
+  const p=directProject||featuredProjects[index],count=featuredProjects.length;
   document.body.dataset.mode='product';
   document.title=p.title+' — Phan Việt Anh';
   $('productPage').hidden=false;
@@ -887,9 +935,9 @@ function showProduct(index){
   $('productBrand').textContent=[p.brand,p.year].filter(Boolean).join(' · ');
   $('productRole').textContent=p.role?'Vai trò: '+p.role:'';
   $('productDescription').textContent=p.description||'';
-  $('productIndex').textContent=(index+1)+' / '+count;
-  $('productPrev').href=productHref(featuredProjects[(index+count-1)%count]);
-  $('productNext').href=productHref(featuredProjects[(index+1)%count]);
+  $('productIndex').textContent=index<0?'Dự án trong thư viện':(index+1)+' / '+count;
+  $('productPrev').href=count?productHref(featuredProjects[(index+count-1)%count]||featuredProjects[count-1]):'#san-pham';
+  $('productNext').href=count?productHref(featuredProjects[(index+1)%count]):'#san-pham';
   renderGallery(p,$('productGallery'));
   window.scrollTo({top:0,behavior:'instant'});
   $('productTitle').focus({preventScroll:true});
@@ -910,6 +958,8 @@ function routeProfile(){
  if(parts[0]==='san-pham' && parts[1]){
   const index=featuredProjects.findIndex(p=>encodeURIComponent(p.id)===parts[1]);
   if(index!==-1){showProduct(index);return}
+  const project=data.projects.find(p=>encodeURIComponent(p.id)===parts[1]);
+  if(project){showProduct(-1,project);return}
  }
  if(fromProduct){
   $('productGallery').replaceChildren();
