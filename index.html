@@ -1073,17 +1073,33 @@ window.addEventListener('hashchange',()=>{routeProfile();updatePortraitMode();})
 const showcaseGroups=[{"key":"field","title":"Quay phim thực địa","sub":"Field production · Agriculture · Documentary","count":13,"pos":"70% 57%","desc":["Tôi thường xuyên trực tiếp tác nghiệp tại vườn cây, ruộng lúa, điểm trình diễn và nhiều bối cảnh thực tế trong lĩnh vực nông nghiệp. Tôi có thể sử dụng thành thạo máy quay, máy ảnh, tripod, gimbal máy ảnh, gimbal điện thoại, flycam và các phụ kiện hỗ trợ ghi hình.","Linh hoạt triển khai tư liệu hiện trường phục vụ video sản phẩm, phóng sự, TVC, social content và truyền thông nông nghiệp."],"links":[]},{"key":"editing","title":"Dựng phim & hậu kỳ","sub":"Editing · Motion Graphics · 3D · AI","count":3,"pos":"50% 42%","desc":["Tôi trực tiếp thực hiện công tác dựng phim và hậu kỳ, từ biên tập hình ảnh, xử lý âm thanh, chỉnh màu đến Motion Graphics, VFX, đồ họa 3D và ứng dụng AI trong sản xuất video.","Có khả năng triển khai TVC, phim doanh nghiệp, phim tài liệu, video giới thiệu sản phẩm và nội dung mạng xã hội."],"links":[["Xem các sản phẩm tại Phú Nông","#fulltime/phase-phunong"]]},{"key":"live","title":"Sự kiện & Livestream","sub":"Livestream · Multi-camera · Virtual Studio","count":7,"pos":"50% 40%","desc":["Tôi triển khai và vận hành hệ thống kỹ thuật phục vụ sự kiện, livestream doanh nghiệp, từ bố trí máy quay, ánh sáng, âm thanh, kết nối thiết bị đến xử lý tín hiệu và phát sóng trực tiếp.","Thành thạo vận hành vMix, hệ thống nhiều góc máy, kỹ thuật phông xanh (Chroma Key), trường quay ảo, tích hợp đồ họa và video; đồng thời phối hợp, hướng dẫn đội ngũ kỹ thuật."],"links":[["Alo Phú Nông nghe – Video 01","https://youtu.be/6X-iAsSHYbw"],["Alo Phú Nông nghe – Video 02","https://youtu.be/BKGoEcNGuIM"],["Livestream quay số may mắn","https://www.youtube.com/live/v4iiC31ums0"]]},{"key":"team","title":"Đào tạo đội ngũ kỹ thuật","sub":"Training · Workflow · In-house Media","count":12,"pos":"50% 42%","desc":["Trong quá trình làm việc tại Phú Nông, tôi đã trực tiếp hướng dẫn, đào tạo và đồng hành cùng nhiều thế hệ nhân sự kỹ thuật Media về quay dựng, đồ họa, livestream, sử dụng thiết bị và quy trình sản xuất thực tế.","Có những đồng nghiệp vẫn đang đồng hành, cũng có những người đã lựa chọn hành trình mới. Mỗi người đều đã góp sức xây dựng và phát triển năng lực truyền thông nội bộ của Phú Nông.","Cùng nhau, chúng tôi đã từng bước thay đổi diện mạo truyền thông Phú Nông, nâng cao chất lượng sản phẩm và góp phần tạo nên những dấu mốc đáng nhớ: nút bạc YouTube, tick xanh TikTok. Đó là thành quả của tập thể, và tôi trân trọng những đóng góp của từng thành viên trong hành trình ấy."],"links":[["Xem video minh chứng nút bạc YouTube","https://www.youtube.com/watch?v=lmlE57z2FrY"],["Xem kênh TikTok đã xác minh","https://www.tiktok.com/@idphunong"]]}];
 function initShowcase(){
  const dialog=document.getElementById('showcaseDialog'),gallery=document.getElementById('showcaseGallery'),desc=document.getElementById('showcaseDescription'),links=document.getElementById('showcaseLinks'),notice=document.getElementById('showcaseUnavailable');
- let session=0;
- document.querySelectorAll('[data-cover]').forEach(img=>{const probe=new Image();probe.onload=()=>{img.src=probe.src};probe.src=img.dataset.cover});
+ let session=0,packPromise=null,coversStarted=false;
+ const keyOf=(group,n)=>group+'-'+String(n).padStart(2,'0');
+ const photoPath=key=>'./showcase/'+key+'.webp';
+ const loadPack=()=>packPromise||(packPromise=fetch('./showcase-data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('No bundled photos');return r.json()}).then(data=>data&&typeof data==='object'?data:{}).catch(()=>({})));
+ const source=(pack,key)=>typeof pack[key]==='string'&&pack[key].startsWith('data:image/webp;base64,')?pack[key]:photoPath(key);
+ function startCovers(){
+  if(coversStarted||!location.hash.startsWith('#fulltime'))return;coversStarted=true;
+  document.querySelectorAll('[data-cover]').forEach(img=>{
+   const key=img.dataset.cover.split('/').pop().replace(/\.webp$/,'');
+   const probe=new Image();probe.onload=()=>{img.src=probe.src};probe.onerror=async()=>{const pack=await loadPack(),src=source(pack,key);if(src!==photoPath(key))img.src=src};probe.src=photoPath(key);
+  });
+ }
+ startCovers();window.addEventListener('hashchange',startCovers);
  document.getElementById('showcaseClose').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
  dialog.addEventListener('close',()=>{session++;gallery.replaceChildren()});
- document.querySelectorAll('[data-showcase]').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('[data-showcase]').forEach(button=>button.addEventListener('click',async()=>{
  const group=showcaseGroups.find(g=>g.key===button.dataset.showcase);if(!group)return;const run=++session;document.getElementById('showcaseTitle').textContent=group.title;desc.replaceChildren();links.replaceChildren();gallery.replaceChildren();notice.hidden=true;
  for(const line of group.desc){const p=document.createElement('p');p.textContent=line;desc.append(p)}
  for(const [label,url] of group.links){const a=document.createElement('a');a.className='btn';a.textContent=label+' ↗';a.href=url;if(url.startsWith('#'))a.addEventListener('click',()=>dialog.close());else{a.target='_blank';a.rel='noopener noreferrer'}links.append(a)}
- let remaining=group.count,loaded=0;
- for(let n=1;n<=group.count;n++){const src='./showcase/'+group.key+'-'+String(n).padStart(2,'0')+'.webp',a=document.createElement('a'),img=new Image();a.href=src;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;img.alt=group.title+' — ảnh '+n;img.decoding='async';a.append(img);gallery.append(a);const done=ok=>{if(run!==session)return;if(ok){loaded++;a.hidden=false}else a.remove();remaining--;if(!remaining)notice.hidden=loaded>0};img.onload=()=>done(true);img.onerror=()=>done(false);img.src=src}
  dialog.showModal();dialog.scrollTop=0;
+ const pack=await loadPack();if(run!==session)return;
+ let remaining=group.count,loaded=0;
+ for(let n=1;n<=group.count;n++){
+  const key=keyOf(group.key,n),src=source(pack,key),a=document.createElement('a'),img=new Image();a.href=photoPath(key);a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;img.alt=group.title+' — ảnh '+n;img.decoding='async';a.append(img);gallery.append(a);
+  if(src.startsWith('data:'))a.addEventListener('click',e=>{e.preventDefault();const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));window.open(url,'_blank','noopener,noreferrer');setTimeout(()=>URL.revokeObjectURL(url),60000)});
+  const done=ok=>{if(run!==session)return;if(ok){loaded++;a.hidden=false}else a.remove();remaining--;if(!remaining)notice.hidden=loaded>0};img.onload=()=>done(true);img.onerror=()=>done(false);img.src=src;
+ }
  }));
 }
 initShowcase();
