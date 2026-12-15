@@ -249,13 +249,8 @@ h1,h2,h3,h4{max-width:100%}
 /* Design gallery: preserve original artwork aspect ratio. */
 .thumb.has-image{aspect-ratio:1/1}.thumb.has-image img{object-fit:contain}.project:hover .thumb.has-image img{transform:none;filter:none}.gallery-item img{object-fit:contain}
 
-/* Freelance services and work samples */
+/* Freelance services */
 @media(min-width:571px){#services .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#services .tile{display:flex;flex-direction:column;align-items:flex-start}
-#services .service-link{display:inline-flex;gap:10px;align-items:center;margin-top:auto;min-height:44px;font-size:14px;font-weight:700;color:#664622}
-#services .service-link:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
-#freelanceWork .project-groups{margin-top:20px}
-@media(min-width:851px){#design-work .projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){
   #collab-process .project-process{grid-template-columns:1fr}
   body[data-mode=freelance] #profileMain [id]{scroll-margin-top:124px}
@@ -300,19 +295,18 @@ h1,h2,h3,h4{max-width:100%}
 <section data-audience="freelance" id="services">
   <div class="section-head">
     <div><div class="eyebrow">02 / Services</div><h2>Dịch vụ theo dự án<span class="accent">.</span></h2></div>
+    <a class="btn" href="#freelance/work">Xem minh chứng năng lực <span aria-hidden="true">↓</span></a>
   </div>
   <div class="grid">
     <div class="tile">
       <span class="num">01 / GRAPHIC DESIGN</span>
       <h3>Thiết kế đồ họa</h3>
       <p>Tôi thiết kế hình ảnh chủ đạo cho chiến dịch, poster, banner và bộ ảnh sản phẩm theo nhận diện thương hiệu của bạn.</p>
-      <a class="service-link" href="#freelance/design-work">Xem mẫu thiết kế <span aria-hidden="true">↓</span></a>
     </div>
     <div class="tile">
       <span class="num">02 / VIDEO EDITING</span>
       <h3>Dựng video</h3>
       <p>Từ tư liệu bạn cung cấp, tôi chọn cảnh, cắt dựng, chỉnh màu, xử lý âm thanh và thêm phụ đề cho TVC, video giới thiệu sản phẩm hoặc clip mạng xã hội.</p>
-      <a class="service-link" href="#freelance/video-work">Xem video đã dựng <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 </section>
@@ -325,17 +319,7 @@ h1,h2,h3,h4{max-width:100%}
     <div class="tile"><span class="num">04</span><h3>Bàn giao</h3><p>Tôi chỉnh sửa theo góp ý và gửi tệp hoàn chỉnh theo định dạng đã thống nhất.</p></div>
   </div>
 </section>
-<section id="work"><div class="section-head"><div><div class="eyebrow">04 / Selected work &amp; evidence</div><h2><span data-fulltime="Minh chứng năng lực" data-freelance="Dự án tiêu biểu">Minh chứng năng lực</span><span class="accent">.</span></h2></div><button class="primary edit-only" id="addWork">+ Thêm dự án</button></div><p data-fulltime="Hành trình phát triển nghề nghiệp qua những thiết kế, video thành phẩm và dự án thực tế. Mỗi giai đoạn ghi lại sản phẩm và vai trò của tôi trong quá trình sản xuất." data-freelance="Chọn một bộ thiết kế để xem từng ảnh hoặc mở video để xem bản dựng hoàn chỉnh.">Hành trình phát triển nghề nghiệp qua những thiết kế, video thành phẩm và dự án thực tế. Mỗi giai đoạn ghi lại sản phẩm và vai trò của tôi trong quá trình sản xuất.</p><div id="phaseSections" data-audience="fulltime"></div>
-<div id="freelanceWork" data-audience="freelance">
-  <div class="phase-block" id="design-work">
-    <div class="phase-head"><div><div class="phase-index">01 / GRAPHIC DESIGN</div><h3>Thiết kế đồ họa</h3></div></div>
-    <div class="project-groups"></div>
-  </div>
-  <div class="phase-block" id="video-work">
-    <div class="phase-head"><div><div class="phase-index">02 / VIDEO EDITING</div><h3>Dựng video</h3></div></div>
-    <div class="project-groups"></div>
-  </div>
-</div><div class="evidence-note edit-only">Chỉ đăng những sản phẩm ông được phép công bố. Mỗi dự án có thể chứa nhiều hình ảnh, video và liên kết.</div></section>
+<section id="work"><div class="section-head"><div><div class="eyebrow">04 / Selected work &amp; evidence</div><h2>Minh chứng năng lực<span class="accent">.</span></h2></div><button class="primary edit-only" id="addWork">+ Thêm dự án</button></div><p>Hành trình phát triển nghề nghiệp qua những thiết kế, video thành phẩm và dự án thực tế. Mỗi giai đoạn ghi lại sản phẩm và vai trò của tôi trong quá trình sản xuất.</p><div id="phaseSections"></div><div class="evidence-note edit-only">Chỉ đăng những sản phẩm ông được phép công bố. Mỗi dự án có thể chứa nhiều hình ảnh, video và liên kết.</div></section>
 <section class="split" id="experience"><div><div class="eyebrow">05 / Experience</div><h2>Hơn một thập kỷ làm nghề Media<span class="accent">.</span></h2><div class="timeline"><div class="entry current-role"><div class="period">HIỆN TẠI · 4 NĂM KINH NGHIỆM TẠI PHÚ NÔNG</div><h3>Phó phòng Truyền thông &amp; Sự kiện</h3><p><strong>Công ty TNHH Phú Nông</strong> — đảm nhiệm đồng thời vai trò phụ trách chuyên môn kỹ thuật, trực tiếp sản xuất và quản lý đội ngũ Media nội bộ.</p><p data-audience="freelance">Tôi trực tiếp thiết kế hình ảnh quảng cáo và dựng video giới thiệu sản phẩm nông nghiệp cho nhà nông và đại lý.</p><ul class="experience-responsibilities" data-audience="fulltime"><li><strong>Đảm nhiệm các dự án trọng điểm:</strong> trực tiếp phụ trách và thực hiện những hạng mục kỹ thuật chính trong các dự án truyền thông, video, TVC, đồ họa, livestream và sự kiện của công ty, theo định hướng nội dung và kịch bản đã thống nhất.</li><li><strong>Dẫn dắt chuyên môn kỹ thuật:</strong> là đầu mối hỗ trợ đội ngũ xử lý các yêu cầu sản xuất phức tạp, phối hợp triển khai và kiểm soát chất lượng sản phẩm đầu ra.</li><li><strong>Quản lý và phát triển đội ngũ:</strong> song song với trực tiếp sản xuất, phân công, hướng dẫn, đào tạo và kèm cặp nhân sự kỹ thuật mới về quay dựng, đồ họa, livestream và quy trình làm việc thực tế, từng bước nâng cao năng lực sản xuất nội bộ.</li></ul></div><div class="entry"><div class="period">1 NĂM · TRƯỚC 2022</div><h3>Vinamilk &amp; các nhãn hàng khác</h3><p>Tham gia thực hiện các sản phẩm video dành cho nhãn hàng.</p></div><div class="entry"><div class="period">2 NĂM · SÀI GÒN</div><h3>Freelance Media &amp; IT</h3><p>Làm việc tự do trong lĩnh vực Media kết hợp công việc IT.</p></div><div class="entry"><div class="period">3 NĂM · HẬU GIANG</div><h3>Đài Truyền hình Hậu Giang</h3><p>Kinh nghiệm làm nghề trong môi trường truyền hình.</p></div><div class="entry"><div class="period">NỀN TẢNG CHUYÊN MÔN</div><h3>Khoa học máy tính</h3><p>Nền tảng hỗ trợ tư duy hệ thống, ứng dụng công nghệ và quản lý hạ tầng kỹ thuật Media.</p></div></div></div><div><div class="eyebrow">Sector expertise / Toolkit</div><h2>Lợi thế chuyên ngành</h2><div class="tile"><span class="pill">Agricultural Communication</span><h3>Am hiểu truyền thông nông nghiệp</h3><p data-fulltime="Kinh nghiệm thực địa, sản xuất nội dung sản phẩm, truyền thông với nhà nông và đại lý, tổ chức hội thảo và sự kiện ngành." data-freelance="Bốn năm làm truyền thông nông nghiệp giúp tôi chọn hình ảnh đồng ruộng và cách diễn đạt gần gũi với nhà nông, đại lý.">Kinh nghiệm thực địa, sản xuất nội dung sản phẩm, truyền thông với nhà nông và đại lý, tổ chức hội thảo và sự kiện ngành.</p></div><div class="tile" data-audience="fulltime" style="margin-top:14px"><span class="pill">People Development</span><h3>Phát triển nhân sự Media</h3><p>Đã đào tạo nhiều nhân sự kỹ thuật, với khả năng xây dựng đội ngũ quay phim, dựng phim, đồ họa và livestream cho doanh nghiệp.</p></div><h3 style="margin:25px 0 13px">Công cụ chuyên môn</h3><div class="tools"><span>Premiere Pro</span><span>After Effects</span><span>Photoshop</span><span>Illustrator</span><span data-audience="fulltime">Blender</span><span data-audience="fulltime">Cinema 4D</span><span data-audience="fulltime">AI Tools</span><span data-audience="fulltime">Livestream</span><span data-audience="fulltime">IT &amp; Data</span></div></div></section>
 
 <div class="contact" id="contact"><div class="eyebrow" data-freelance="06 / LET’S COLLABORATE" data-fulltime="06 / CAREER OPPORTUNITIES">06 / CAREER OPPORTUNITIES</div><h2 data-freelance="Bạn cần thiết kế hay dựng video?" data-fulltime="Cùng xây dựng đội ngũ Media cho doanh nghiệp.">Cùng xây dựng đội ngũ Media cho doanh nghiệp.</h2><p data-freelance="Hãy gửi nội dung và tư liệu hiện có, kèm kích thước thiết kế hoặc thời lượng video mong muốn. Tôi sẽ trao đổi với bạn về chi phí và thời gian bàn giao." data-fulltime="Trao đổi về vị trí quản lý sản xuất, phát triển đội ngũ và vận hành kỹ thuật Media.">Trao đổi về vị trí quản lý sản xuất, phát triển đội ngũ và vận hành kỹ thuật Media.</p><div class="contact-links" id="contactLinks"></div><button class="edit-only" id="contactEdit">+ Cập nhật thông tin liên hệ</button></div></main><footer class="profile-footer"><span data-fulltime="© Phan Việt Anh · Media Production &amp; Operations" data-freelance="© Phan Việt Anh · Thiết kế đồ họa &amp; dựng video">© Phan Việt Anh · Media Production &amp; Operations</span><a href="#home">← Chọn hồ sơ khác</a></footer>
@@ -375,54 +359,8 @@ function youtubeThumbnail(a, eager=false){
  im.onload=()=>{if(i<2&&im.naturalWidth<=120)next()}; im.onerror=next; load();return im;
 }
 function cover(p,b){let a=p.assets.find(a=>a.type==='image')||p.assets.find(a=>a.type==='youtube')||p.assets.find(a=>a.type==='video');if(a?.type==='youtube'){b.classList.add('has-yt');let im=youtubeThumbnail(a);if(im)b.append(im);b.append(el('span','yt-play','▶'))}else if(a?.type==='image'){b.classList.add('has-image');let im=el('img');im.loading='lazy';im.alt='';im.src=a.url;im.onerror=()=>im.remove();b.append(im)}else if(a?.type==='video'){let v=el('video');v.src=a.url;v.preload='metadata';v.muted=true;v.playsInline=true;b.append(v)}}
-function projectCard(p,freelance=false){
-  let card=el('article','project'),b=el('button','thumb');
-  b.setAttribute('aria-label','Xem '+p.title);b.append(el('span','placeholder',p.assets.some(a=>a.type==='youtube')?'VIDEO':p.category.split(' ')[0].toUpperCase()));
-  cover(p,b);b.append(el('span','overlay',p.assets.some(a=>a.type==='youtube')?'▶ Xem video':p.assets.length+(freelance?' ảnh · Xem ↗':' minh chứng · Xem ↗')));
-  b.onclick=()=>viewProject(p);
-  let info=el('div','info');info.append(el('div','pill',p.category),el('h3','',p.title));
-  let meta=[p.brand,p.year].filter(Boolean).join(' · ');if(meta)info.append(el('div','meta',meta));if(p.role)info.append(el('p','', 'Vai trò: '+p.role));
-  let actions=el('div','project-actions'),v=el('button','', p.assets.some(a=>a.type==='youtube')?'Xem video ↗':'Xem dự án ↗');
-  v.onclick=()=>viewProject(p);actions.append(v);
-  if(!IS_PUBLIC){let edit=el('button','edit-only','Sửa');edit.onclick=()=>openProject(p);let del=el('button','edit-only danger','Xóa');del.onclick=async()=>{if(confirm('Xóa dự án “'+p.title+'”?')){data.projects=data.projects.filter(x=>x.id!==p.id);renderProjects();await persist()}};actions.append(edit,del)}
-  card.append(b,info,actions);
-  return card;
-}
-
-// Only show work that illustrates the two freelance services. Keep source categories and credits.
-function renderFreelanceWork(){
-  const samples = [
-    {id:'design-work', categories:['Thiết kế & Key Visual']},
-    {id:'video-work', categories:['Video & TVC','Hậu kỳ video hợp tác quốc tế']}
-  ];
-  for(const sample of samples){
-    const wrap=$(sample.id).querySelector('.project-groups');
-    wrap.replaceChildren();
-    for(const phase of phases){
-      const items=data.projects.filter(p=>phaseOf(p)===phase.id && sample.categories.includes(p.category));
-      if(!items.length)continue;
-      const group=el('div','library-group'), heading=el('div','library-group-head');
-      heading.append(el('h4','',phase.title),el('span','',items.length+(sample.id==='design-work'?' bộ ảnh':' video')));
-      const cards=el('div','projects');
-      items.forEach(p=>cards.append(projectCard(p,true)));
-      group.append(heading,cards);
-      wrap.append(group);
-    }
-    if(!wrap.childElementCount)wrap.append(el('p','','Dự án đang được cập nhật.'));
-  }
-  applyDynamicEffects();
-}
-
-let renderedWorkMode;
-function renderProjects(){
-  renderedWorkMode=document.body.dataset.mode;
-  const root=$('phaseSections');
-  root.replaceChildren();
-  if(renderedWorkMode==='freelance')return renderFreelanceWork();
-  $('freelanceWork').querySelectorAll('.project-groups').forEach(group=>group.replaceChildren());
-  if(renderedWorkMode==='home')return;
-  let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');block.append(wrap);root.append(block);let list=all.filter(p=>phaseFilters[phase.id]==='Tất cả'||p.category===phaseFilters[phase.id]);if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
-let buckets=new Map();list.forEach(p=>{let name=phase.id==='before2022'&&p.category==='Video & TVC'?(p.brand||'Các video khác'):p.category;if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(p)});buckets.forEach((items,name)=>{let group=el('div','library-group'),heading=el('div','library-group-head');heading.append(el('h4','',name),el('span','',items.length+' mục'));group.append(heading);let cards=el('div','projects');group.append(cards);wrap.append(group);items.forEach(p=>cards.append(projectCard(p)))})});applyDynamicEffects()}
+function renderProjects(){let root=$('phaseSections');root.replaceChildren();let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');block.append(wrap);root.append(block);let list=all.filter(p=>phaseFilters[phase.id]==='Tất cả'||p.category===phaseFilters[phase.id]);if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
+let buckets=new Map();list.forEach(p=>{let name=phase.id==='before2022'&&p.category==='Video & TVC'?(p.brand||'Các video khác'):p.category;if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(p)});buckets.forEach((items,name)=>{let group=el('div','library-group'),heading=el('div','library-group-head');heading.append(el('h4','',name),el('span','',items.length+' mục'));group.append(heading);let cards=el('div','projects');group.append(cards);wrap.append(group);items.forEach(p=>{let card=el('article','project'),b=el('button','thumb');b.setAttribute('aria-label','Xem '+p.title);b.append(el('span','placeholder',p.assets.some(a=>a.type==='youtube')?'VIDEO':p.category.split(' ')[0].toUpperCase()));cover(p,b);b.append(el('span','overlay',p.assets.some(a=>a.type==='youtube')?'▶ Xem video':p.assets.length+' minh chứng · Xem ↗'));b.onclick=()=>viewProject(p);let info=el('div','info');info.append(el('div','pill',p.category),el('h3','',p.title));let meta=[p.brand,p.year].filter(Boolean).join(' · ');if(meta)info.append(el('div','meta',meta));if(p.role)info.append(el('p','', 'Vai trò: '+p.role));let actions=el('div','project-actions'),v=el('button','', p.assets.some(a=>a.type==='youtube')?'Xem video ↗':'Xem dự án ↗');v.onclick=()=>viewProject(p);actions.append(v);if(!IS_PUBLIC){let edit=el('button','edit-only','Sửa');edit.onclick=()=>openProject(p);let del=el('button','edit-only danger','Xóa');del.onclick=async()=>{if(confirm('Xóa dự án “'+p.title+'”?')){data.projects=data.projects.filter(x=>x.id!==p.id);renderProjects();await persist()}};actions.append(edit,del)}card.append(b,info,actions);cards.append(card)})})});applyDynamicEffects()}
 function renderAssets(){let wrap=$('assetList');wrap.replaceChildren();staged.forEach((a,i)=>{let row=el('div','asset-row'),s=el('span','',({image:'Ảnh',video:'Video',youtube:'YouTube',drive:'Drive',link:'Link'}[a.type]||'Tệp')+' · '+a.name);let b=el('button','danger','Bỏ');b.type='button';b.onclick=()=>{staged.splice(i,1);renderAssets()};row.append(s,b);wrap.append(row)})}
 function openProject(p,phase="",category=""){if(busy)return;editingId=p?.id||null;staged=p?structuredClone(p.assets):[];$('projectForm').reset();$('formTitle').textContent=p?'Chỉnh sửa dự án':'Thêm dự án';$('projectName').value=p?.title||'';$('phase').value=p?(phaseOf(p)==='unassigned'?'':phaseOf(p)):phase;$('category').value=p?.category||(categories.includes(category)?category:categories[0]);$('brand').value=p?.brand||'';$('year').value=p?.year||'';$('projectRole').value=p?.role||'';$('description').value=p?.description||'';$('formError').textContent='';renderAssets();$('projectDialog').showModal()}
 function addURL(){let s=$('assetUrl').value.trim();if(!s)return false;try{staged.push(linkAsset(s));$('assetUrl').value='';$('formError').textContent='';renderAssets();return true}catch(e){$('formError').textContent=e.message;return false}}
@@ -485,8 +423,8 @@ function routeProfile(){
   document.querySelectorAll('[data-fulltime][data-freelance]').forEach(e=>e.textContent=e.dataset[mode]);
   document.querySelectorAll('[data-section]').forEach(e=>{let target=e.dataset.section;if(target==='capabilities'&&mode==='freelance')target='services';e.href='#'+mode+'/'+target;});
   $('capNav').textContent=mode==='freelance'?'Dịch vụ':'Năng lực';
-  if(renderedWorkMode && renderedWorkMode!==mode)renderProjects();
  }
+ if(mode==='freelance' && ['design-work','video-work'].includes(parts[1]))parts[1]='work';
  const section=mode!=='home'&&parts[1]?$(parts[1]):null;
  if(section&&$('profileMain').contains(section)&&getComputedStyle(section).display!=='none')requestAnimationFrame(()=>section.scrollIntoView({block:'start'}));else window.scrollTo({top:0,behavior:'instant'});
 }
