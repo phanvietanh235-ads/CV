@@ -330,8 +330,8 @@ h1,h2,h3,h4{max-width:100%}
   padding:4px 10px;overflow-wrap:anywhere
 }
 .work-link strong{
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
-  font-size:15px;line-height:1.5;font-weight:650;color:inherit;overflow-wrap:anywhere
+  display:block;width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:15px;line-height:1.5;font-weight:650;color:inherit
 }
 .work-link:is(:hover,:focus-visible) strong{color:var(--gold-bronze);text-decoration:underline;text-underline-offset:3px}
 .work-link:not(.is-design):is(:hover,:focus-visible) img{transform:scale(1.035)}
@@ -796,6 +796,31 @@ function setReelVideoThumb(project,poster,link){
   return true;
 }
 
+function reelShortTitle(project){
+  const names={
+    'Dự án Bột Ăn Dặm Ridielac':'Ridielac',
+    'Social giới thiệu sản phẩm butapro':'Social Butapro',
+    'Phim phân bón lá Raykat hợp tác với Atlantica':'Raykat – Atlantica',
+    'Phim phân bón lá Biona hợp tác với Rovensa Next':'Biona – Rovensa',
+    'Phim bộ 3 phân bón lá hợp tác với Nanofarm và Rovensa Next':'Bộ 3 phân bón lá',
+    'Kết hợp sản phẩm giữa Phú Nông và Rovensa Next':'Phú Nông – Rovensa',
+    'Bộ đôi Miceo – Butapro':'Miceo – Butapro',
+    'Cặp đôi vàng trong làng sâu bệnh':'Fanmax – Trobin Plus',
+    'Bộ đôi Raykat – Resvo':'Raykat – Resvo',
+    'Bộ 3 phân bón lá Raykat':'Bộ 3 Raykat',
+    'Dự án animation mã QR code':'Animation QR',
+    'Dự án quà tết 2023':'Quà Tết 2023',
+    'Quét liền tay nhận ngay tiền thưởng':'Quét mã nhận thưởng',
+    'Cặp đôi Miceo Butapro':'Miceo – Butapro',
+    'Trobinplus diện mạo mới':'Trobin Plus'
+  };
+  const title=project.title;
+  if(Object.prototype.hasOwnProperty.call(names,title))return names[title];
+  return title.replace(/^Dự án sữa ông Thọ\s*—\s*Video\s*/i,'Ông Thọ ')
+    .replace(/^Dự án ngôi sao phương Nam\s*—\s*Video\s*/i,'Phương Nam ')
+    .replace(/^Dự án\s+/i,'');
+}
+
 function renderFeatured(){
   const reel=$('featuredReel');
   // Curate the Home reel; the complete libraries remain unchanged.
@@ -836,7 +861,10 @@ function renderFeatured(){
         if(video.videoWidth&&video.videoHeight)link.style.setProperty('--media-ratio',String(video.videoWidth/video.videoHeight));
       },{once:true});
     }
-    link.append(poster,el('span','work-tag',workCategory(project)),el('strong','',project.title));
+    const title=el('strong','',reelShortTitle(project));
+    title.title=project.title;
+    link.setAttribute('aria-label',project.title);
+    link.append(poster,el('span','work-tag',workCategory(project)),title);
     reel.append(link);
   }
 }
