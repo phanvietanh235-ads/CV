@@ -1,0 +1,15 @@
+{
+  "name": "cv",
+  "compatibility_date": "2026-12-08",
+  "main": "thumbnail-worker.js",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/__ytthumb/*"
+    ]
+  }
+}
