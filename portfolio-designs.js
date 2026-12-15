@@ -114,5 +114,57 @@ window.PORTFOLIO_DESIGNS = [
         "height": 2000
       }
     ]
+  },
+  {
+    "id": "design-raykat-trio",
+    "phase": "phunong",
+    "title": "Bộ 3 phân bón lá Raykat",
+    "category": "Thiết kế & Key Visual",
+    "brand": "Phú Nông",
+    "year": "",
+    "role": "Thiết kế hình ảnh truyền thông sản phẩm",
+    "description": "Bộ thiết kế “3 bước dinh dưỡng – 1 vụ mùa bội thu” gồm banner ngang, ảnh vuông giới thiệu bộ ba và ba ấn phẩm riêng cho Raykat Start, Raykat Growth và Raykat Final.",
+    "assets": [
+      {
+        "id": "design-raykat-trio-1",
+        "type": "image",
+        "name": "Bộ 3 phân bón lá Raykat – Banner ngang",
+        "url": "./assets/designs/raykat-trio-banner.jpg",
+        "width": 2048,
+        "height": 1152
+      },
+      {
+        "id": "design-raykat-trio-2",
+        "type": "image",
+        "name": "Bộ 3 phân bón lá Raykat – 3 bước dinh dưỡng, 1 vụ mùa bội thu",
+        "url": "./assets/designs/raykat-trio-square.jpg",
+        "width": 2048,
+        "height": 2048
+      },
+      {
+        "id": "design-raykat-trio-3",
+        "type": "image",
+        "name": "Raykat Start – Khởi đầu mạnh mẽ",
+        "url": "./assets/designs/raykat-trio-start.jpg",
+        "width": 2000,
+        "height": 2000
+      },
+      {
+        "id": "design-raykat-trio-4",
+        "type": "image",
+        "name": "Raykat Growth – Tăng trưởng tối ưu",
+        "url": "./assets/designs/raykat-trio-growth.jpg",
+        "width": 2000,
+        "height": 2000
+      },
+      {
+        "id": "design-raykat-trio-5",
+        "type": "image",
+        "name": "Raykat Final – Tăng năng suất, tăng chất lượng",
+        "url": "./assets/designs/raykat-trio-final.jpg",
+        "width": 2000,
+        "height": 2000
+      }
+    ]
   }
 ];
