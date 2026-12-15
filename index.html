@@ -718,8 +718,7 @@ function applyDynamicEffects(){
 async function init(){document.body.classList.toggle('public',IS_PUBLIC);categories.forEach(c=>{let o=el('option','',c);o.value=c;$('category').append(o)});document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(!busy)$(b.dataset.close).close()});$('viewDialog').addEventListener('close',()=>$('viewGallery').replaceChildren());if(!IS_PUBLIC){$('addTop').onclick=$('addWork').onclick=()=>openProject();$('profileBtn').onclick=$('contactEdit').onclick=openProfile;$('previewBtn').onclick=()=>setPreview(true);$('exportBtn').onclick=exportSite;$('addUrl').onclick=addURL;$('assetFiles').onchange=async e=>{let files=Array.from(e.target.files);if(!files.length)return;busy=true;$('saveProject').disabled=true;$('formError').textContent='Đang đọc tệp…';let errs=[];for(let f of files){try{let url=await fileData(f,50);staged.push({id:id(),type:f.type.startsWith('image/')?'image':'video',url,name:f.name})}catch(err){errs.push(err.message)}}e.target.value='';busy=false;$('saveProject').disabled=false;$('formError').textContent=errs.join('\n');renderAssets()};$('projectForm').onsubmit=async e=>{e.preventDefault();if(busy)return;if($('assetUrl').value.trim()&&!addURL())return;let title=$('projectName').value.trim();if(!title){$('formError').textContent='Nhập tên dự án.';return}if(!staged.length){$('formError').textContent='Thêm ít nhất một minh chứng trước khi lưu.';return}let p={id:editingId||id(),title,phase:$('phase').value,category:$('category').value,brand:$('brand').value.trim(),year:$('year').value.trim(),role:$('projectRole').value.trim(),description:$('description').value.trim(),assets:structuredClone(staged)};let i=data.projects.findIndex(x=>x.id===p.id);if(i>=0)data.projects[i]=p;else data.projects.unshift(p);phaseFilters[p.phase]='Tất cả';$('projectDialog').close();staged=[];renderProjects();renderFeatured();await persist()};$('removePortrait').onclick=()=>{portraitRemove=true;$('portraitFile').value='';$('profileError').textContent='Ảnh sẽ được bỏ khi bấm Lưu.'};$('profileForm').onsubmit=async e=>{e.preventDefault();if(busy)return;let social=$('social').value.trim();if(social&&!validUrl(social)){$('profileError').textContent='Liên kết phải bắt đầu bằng http hoặc https.';return}busy=true;try{let file=$('portraitFile').files[0];let portrait=file?await fileData(file,10):portraitRemove?'':data.profile.portrait;data.profile={portrait,email:$('email').value.trim(),phone:$('phone').value.trim(),social};$('profileDialog').close();renderProfile();await persist()}catch(err){$('profileError').textContent=err.message}finally{busy=false}};try{db=await Promise.race([openDB(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Storage timeout")),2000))]);let saved=await Promise.race([readDB(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Storage timeout")),2000))]);if(saved?.projects&&saved?.profile){if(saved.revision===seed.revision){data=saved}else{let old=saved.projects.filter(p=>!String(p.id).startsWith('demo-'));let seen=new Set(old.flatMap(p=>p.assets.filter(a=>a.type==='youtube').map(a=>yt(a.url))));data={...saved,revision:seed.revision,projects:[...old,...seed.projects.filter(p=>!old.some(q=>q.id===p.id)&&!p.assets.some(a=>a.type==='youtube'&&seen.has(yt(a.url))))]};await persist()}}$('saveStatus').textContent='• Bản nháp lưu trên trình duyệt'}catch(e){$('saveStatus').textContent='• Chỉ lưu trong phiên này — hãy xuất website'}}renderProfile();renderProjects();renderFeatured();enableFeaturedReel();routeProfile();updatePortraitMode();applyDynamicEffects()}
 
 
-// Keep profile filters independent. Show the first work from each group before
-// cycling through the remaining work, with Phú Nông first.
+// Keep Home reel ordering independent of the two profile libraries.
 let featuredProjects=[];
 const productHref=p=>'#san-pham/'+encodeURIComponent(p.id);
 const profileTitle=document.title;
@@ -727,11 +726,22 @@ const profileTitle=document.title;
 function renderFeatured(){
   const reel=$('featuredReel');
   featuredProjects=[];
+  // Home reel only: Vinamilk, Phú Nông design, Social videos, international collaborations.
+  const priority=[
+    p=>/^vinamilk$/i.test((p.brand||'').trim()),
+    p=>phaseOf(p)==='phunong' && workCategory(p)==='Thiết kế & Key Visual',
+    p=>phaseOf(p)==='phunong' && workCategory(p)===socialGraphics,
+    p=>phaseOf(p)==='phunong' && workCategory(p)==='Hậu kỳ video hợp tác quốc tế'
+  ];
+  const included=new Set();
+  const add=p=>{if(!included.has(p.id)){featuredProjects.push(p);included.add(p.id)}};
+  for(const match of priority)for(const p of data.projects)if(match(p))add(p);
+  // Keep the previous interleaved ordering for all other work.
   for(const {id} of phases){
-    const projects=data.projects.filter(p=>phaseOf(p)===id);
+    const projects=data.projects.filter(p=>phaseOf(p)===id&&!included.has(p.id));
     const groups=[...projectGroups(id,projects,'Tất cả').values()];
     for(let row=0;groups.some(group=>row<group.length);row++){
-      for(const group of groups)if(group[row])featuredProjects.push(group[row]);
+      for(const group of groups)if(group[row])add(group[row]);
     }
   }
   $('san-pham').hidden=!featuredProjects.length;
