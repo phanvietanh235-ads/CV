@@ -428,29 +428,29 @@ body[data-mode=product] :is(.profile-header,#profileMain,.profile-footer){displa
 }
 @media(max-width:360px){#showcaseDialog[data-showcase="field"] #showcaseLinks{grid-template-columns:minmax(0,1fr)}}
 
-/* Full-time only: editorial workflow heading and collapsible project phases. */
+/* Full-time editorial workflow heading; collapsible project phases for both profiles. */
 body[data-mode="fulltime"] #operating-model > .section-head{display:block;margin-bottom:24px}
 body[data-mode="fulltime"] #operating-model > .section-head h2{font-size:clamp(29px,3.65vw,43px);line-height:1.22!important;max-width:940px;margin:10px 0 12px;text-wrap:balance}
 body[data-mode="fulltime"] #operating-model > .section-head p{max-width:760px;margin:0;font-size:15px;line-height:1.65}
 body[data-mode="fulltime"] #operating-model .diagram{margin-top:0}
 .phase-toggle{display:none!important}
-body[data-mode="fulltime"] #work .phase-block{margin-top:14px;padding:12px}
-body[data-mode="fulltime"] #work .phase-head{display:flex;flex-direction:row;align-items:center;gap:18px;padding:16px 18px;cursor:pointer}
-body[data-mode="fulltime"] #work .phase-head > div:first-child{flex:1;min-width:0}
-body[data-mode="fulltime"] #work .phase-head h3{margin:5px 0;font-size:clamp(20px,2.4vw,27px)}
-body[data-mode="fulltime"] #work .phase-count{margin-top:6px}
-body[data-mode="fulltime"] #work .phase-toggle{display:inline-flex!important;flex:none;gap:10px;align-items:center;border:1px solid #a48c67;color:#493827;background:#fcf8ee;border-radius:8px;min-height:44px;white-space:nowrap}
-body[data-mode="fulltime"] #work .phase-toggle:hover{background:#fff;border-color:#70542e}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-block{margin-top:14px;padding:12px}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-head{display:flex;flex-direction:row;align-items:center;gap:18px;padding:16px 18px;cursor:pointer}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-head > div:first-child{flex:1;min-width:0}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-head h3{margin:5px 0;font-size:clamp(20px,2.4vw,27px)}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-count{margin-top:6px}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-toggle{display:inline-flex!important;flex:none;gap:10px;align-items:center;border:1px solid #a48c67;color:#493827;background:#fcf8ee;border-radius:8px;min-height:44px;white-space:nowrap}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-toggle:hover{background:#fff;border-color:#70542e}
 .phase-toggle svg{width:16px;height:16px;transition:transform .2s ease}
 .phase-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
-body[data-mode="fulltime"] #work .phase-block:not(.phase-expanded) > :is(.filters,.project-groups){display:none!important}
+body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-block:not(.phase-expanded) > :is(.filters,.project-groups){display:none!important}
 @media(max-width:650px){
  body[data-mode="fulltime"] #operating-model > .section-head h2{font-size:clamp(26px,6.6vw,35px);text-wrap:pretty;line-height:1.26!important}
  body[data-mode="fulltime"] #operating-model > .section-head p{font-size:14px}
- body[data-mode="fulltime"] #work .phase-block{padding:8px}
- body[data-mode="fulltime"] #work .phase-head{flex-wrap:wrap;gap:12px;padding:13px}
- body[data-mode="fulltime"] #work .phase-head > div:first-child{flex-basis:100%}
- body[data-mode="fulltime"] #work .phase-toggle{width:100%;justify-content:space-between}
+ body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-block{padding:8px}
+ body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-head{flex-wrap:wrap;gap:12px;padding:13px}
+ body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-head > div:first-child{flex-basis:100%}
+ body:is([data-mode="fulltime"],[data-mode="freelance"]) #work .phase-toggle{width:100%;justify-content:space-between}
 }
 @media(prefers-reduced-motion:reduce){.phase-toggle svg{transition:none}}
 </style></head><body class="public" data-mode="home">
@@ -743,15 +743,17 @@ function cover(p,b,compact=false){
     v.src=a.url;v.preload='metadata';v.muted=true;v.playsInline=true;b.append(v);
   }
 }
-const expandedProjectPhases=new Set();
+const expandedProjectPhasesByMode={fulltime:new Set(),freelance:new Set()};
+function currentExpandedProjectPhases(){return expandedProjectPhasesByMode[document.body.dataset.mode]||expandedProjectPhasesByMode.fulltime;}
 function setProjectPhaseExpanded(block,expanded){
  if(!block)return;
  const phase=block.id.slice(6),toggle=block.querySelector(".phase-toggle");
+ const expandedProjectPhases=currentExpandedProjectPhases();
  if(expanded)expandedProjectPhases.add(phase);else expandedProjectPhases.delete(phase);
  block.classList.toggle("phase-expanded",expanded);
  if(toggle){toggle.setAttribute("aria-expanded",String(expanded));toggle.querySelector("span").textContent=expanded?"Thu gọn":"Xem sản phẩm";}
 }
-function renderProjects(){let root=$('phaseSections');root.replaceChildren();let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');block.id='phase-'+phase.id;let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);const toggle=el('button','phase-toggle');toggle.type='button';toggle.setAttribute('aria-controls','phase-filters-'+phase.id+' phase-projects-'+phase.id);toggle.innerHTML='<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';toggle.onclick=()=>setProjectPhaseExpanded(block,!block.classList.contains('phase-expanded'));head.append(toggle);head.addEventListener('click',e=>{if(document.body.dataset.mode==='fulltime'&&!e.target.closest('button,a'))toggle.click()});setProjectPhaseExpanded(block,expandedProjectPhases.has(phase.id));if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');filters.id='phase-filters-'+phase.id;renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');wrap.id='phase-projects-'+phase.id;block.append(wrap);root.append(block);const list=all.filter(p=>matchesCategory(p,phaseFilters[phase.id]));if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
+function renderProjects(){let root=$('phaseSections');root.replaceChildren();let groups=[...phases];if(data.projects.some(p=>phaseOf(p)==='unassigned'))groups.push({id:'unassigned',index:'DỰ ÁN CŨ',title:'Chưa phân giai đoạn',desc:'Các dự án từ bản trước chưa có đủ thông tin để phân loại. Hãy sửa dự án và chọn giai đoạn phù hợp.'});groups.forEach(phase=>{let all=data.projects.filter(p=>phaseOf(p)===phase.id);let block=el('div','phase-block');block.id='phase-'+phase.id;let head=el('div','phase-head'),intro=el('div');intro.append(el('div','phase-index',phase.index),el('h3','',phase.title),el('p','',phase.desc),el('div','phase-count',all.length+' mục · '+all.reduce((n,p)=>n+p.assets.filter(a=>a.type==='youtube'||a.type==='video').length,0)+' video'));head.append(intro);const toggle=el('button','phase-toggle');toggle.type='button';toggle.setAttribute('aria-controls','phase-filters-'+phase.id+' phase-projects-'+phase.id);toggle.innerHTML='<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';toggle.onclick=()=>setProjectPhaseExpanded(block,!block.classList.contains('phase-expanded'));head.append(toggle);head.addEventListener('click',e=>{if(['fulltime','freelance'].includes(document.body.dataset.mode)&&!e.target.closest('button,a'))toggle.click()});setProjectPhaseExpanded(block,currentExpandedProjectPhases().has(phase.id));if(!IS_PUBLIC&&phase.id!=='unassigned'){let add=el('button','primary edit-only','+ Thêm dự án');add.onclick=()=>openProject(null,phase.id);head.append(add)}block.append(head);let filters=el('div','filters');filters.id='phase-filters-'+phase.id;renderFilters(filters,phase.id,all);block.append(filters);let wrap=el('div','project-groups');wrap.id='phase-projects-'+phase.id;block.append(wrap);root.append(block);const list=all.filter(p=>matchesCategory(p,phaseFilters[phase.id]));if(!list.length){let d=el('div','empty');d.append(el('strong','',phaseFilters[phase.id]==='Thiết kế & Key Visual'?'Thiết kế hình ảnh — sẽ bổ sung':all.length?'Chưa có dự án trong danh mục này':'Minh chứng đang được cập nhật'),el('p','',IS_PUBLIC||preview?'Các sản phẩm sẽ được bổ sung khi có thể công bố.':'Thêm thiết kế, video hoặc minh chứng thực tế vào giai đoạn này.'));if(!IS_PUBLIC&&!preview&&phase.id!=='unassigned'){let b=el('button','primary edit-only','+ Thêm minh chứng');b.onclick=()=>openProject(null,phase.id,phaseFilters[phase.id]);d.append(b)}wrap.append(d);return}
 const buckets=projectGroups(phase.id,list);
 buckets.forEach((items,name)=>{let group=el('div','library-group'),heading=el('div','library-group-head');heading.append(el('h4','',name),el('span','',items.length+' mục'));group.append(heading);let cards=el('div','projects');group.append(cards);wrap.append(group);items.forEach(p=>{let card=el('article','project'),b=el('button','thumb');b.setAttribute('aria-label','Xem '+p.title);b.append(el('span','placeholder',p.assets.some(a=>a.type==='youtube')?'VIDEO':p.category.split(' & ')[0].toUpperCase()));cover(p,b);b.append(el('span','overlay',p.assets.some(a=>a.type==='youtube')?'▶ Xem video':p.assets.length+' minh chứng · Xem ↗'));b.onclick=()=>viewProject(p);let info=el('div','info');info.append(el('div','pill',p.category),el('h3','',p.title));let meta=[p.brand,p.year].filter(Boolean).join(' · ');if(meta)info.append(el('div','meta',meta));if(p.role)info.append(el('p','', 'Vai trò: '+p.role));let actions=el('div','project-actions'),v=el('button','', p.assets.some(a=>a.type==='youtube')?'Xem video ↗':'Xem dự án ↗');v.onclick=()=>viewProject(p);actions.append(v);if(!IS_PUBLIC){let edit=el('button','edit-only','Sửa');edit.onclick=()=>openProject(p);let del=el('button','edit-only danger','Xóa');del.onclick=async()=>{if(confirm('Xóa dự án “'+p.title+'”?')){data.projects=data.projects.filter(x=>x.id!==p.id);renderProjects();renderFeatured();await persist()}};actions.append(edit,del)}card.append(b,info,actions);cards.append(card)})})});applyDynamicEffects()}
 function renderAssets(){let wrap=$('assetList');wrap.replaceChildren();staged.forEach((a,i)=>{let row=el('div','asset-row'),s=el('span','',({image:'Ảnh',video:'Video',youtube:'YouTube',drive:'Drive',link:'Link'}[a.type]||'Tệp')+' · '+a.name);let b=el('button','danger','Bỏ');b.type='button';b.onclick=()=>{staged.splice(i,1);renderAssets()};row.append(s,b);wrap.append(row)})}
@@ -1124,7 +1126,12 @@ function routeProfile(){
   $('productPage').hidden=true;
   document.title=profileTitle;
  }
+ const previousMode=document.body.dataset.mode;
  document.body.dataset.mode=mode;
+ if(mode!==previousMode&&['fulltime','freelance'].includes(mode)){
+  const expanded=currentExpandedProjectPhases();
+  document.querySelectorAll('#phaseSections > .phase-block').forEach(block=>setProjectPhaseExpanded(block,expanded.has(block.id.slice(6))));
+ }
  if(mode==='home' && (parts[0]==='san-pham' || (fromProduct && !parts[1] && (!parts[0] || parts[0]==='home')))){
   requestAnimationFrame(()=>$('san-pham').scrollIntoView({block:'start',behavior:'instant'}));
   return;
@@ -1136,7 +1143,7 @@ function routeProfile(){
  }
  if(mode==='freelance' && ['design-work','video-work'].includes(parts[1]))parts[1]='work';
  const section=mode!=='home'&&parts[1]?$(parts[1]):null;
- if(mode==='fulltime'&&section?.classList.contains('phase-block'))setProjectPhaseExpanded(section,true);
+ if(['fulltime','freelance'].includes(mode)&&section?.classList.contains('phase-block'))setProjectPhaseExpanded(section,true);
  if(section&&$('profileMain').contains(section)&&getComputedStyle(section).display!=='none')requestAnimationFrame(()=>section.scrollIntoView({block:'start'}));else window.scrollTo({top:0,behavior:'instant'});
 }
 window.addEventListener('hashchange',()=>{routeProfile();updatePortraitMode();});
