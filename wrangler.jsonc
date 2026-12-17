@@ -1,5 +1,5 @@
 {
-  "name": "cv",
+  "name": "cv-studio-test",
   "compatibility_date": "2026-12-08",
   "main": "thumbnail-worker.js",
   "observability": {
