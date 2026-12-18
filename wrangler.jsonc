@@ -18,7 +18,8 @@
   },
   "keep_vars": true,
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "https://damp-frog-7152.cloudflareaccess.com"
+    "ACCESS_TEAM_DOMAIN": "https://damp-frog-7152.cloudflareaccess.com",
+    "ACCESS_AUD": "da30a0da4f2d42eefe46882db7ed468222fc85efd4009711d12d40f558d16286"
   },
   "d1_databases": [
     {
