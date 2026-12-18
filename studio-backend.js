@@ -64,10 +64,14 @@ function publicState(state){
  return {portfolio,visual,galleries:state.galleries}
 }
 const jsonText=x=>JSON.stringify(x).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+async function templateAsset(req,env){
+ for(const p of ['/published-template','/published-template.html']){const res=await env.ASSETS.fetch(new Request(new URL(p,req.url),{method:'GET',redirect:'manual'}));if(res.ok&&res.headers.get('content-type')?.includes('text/html'))return res}
+ throw Error('Không tìm thấy giao diện xuất bản');
+}
 async function publicPage(req,env,db){
  const vid=await head(db,'published');if(!vid)return null;
  const v=await version(db,vid);if(!v)return null;const state=publicState(v.state);
- const asset=await env.ASSETS.fetch(new Request(new URL('/published-template.html',req.url),{method:'GET'}));
+ const asset=await templateAsset(req,env);
  if(!asset.ok||!asset.headers.get('content-type')?.includes('text/html'))throw Error('Không tìm thấy giao diện xuất bản');
  const rewritten=new HTMLRewriter().on('#portfolio-data',{element(e){e.setInnerContent(jsonText(state.portfolio),{html:true})}}).on('#studio-published-state',{element(e){e.setInnerContent(jsonText({visual:state.visual,galleries:state.galleries}),{html:true})}}).transform(asset);
  const headers=new Headers(rewritten.headers);headers.set('Cache-Control','no-store');headers.delete('content-length');headers.delete('etag');headers.set('X-Studio-Version',vid);return new Response(req.method==='HEAD'?null:rewritten.body,{status:rewritten.status,headers})
@@ -81,12 +85,12 @@ export default {async fetch(req,env,ctx){
  if(path==='/published-template.html'||path==='/published-template'||path.startsWith('/studio-backend'))return new Response('Not found',{status:404});
  if(path.startsWith('/api/')){
   try{
-   if(main&&path==='/api/site-status'&&req.method==='GET'){if(!db)return json({ready:false});try{await schema(db);return json({ready:true,installation:await marker(db),published:await head(db,'published')})}catch{return json({ready:false},503)}}
-   if(main&&path==='/api/track'){if(!db)return new Response(null,{status:204});return await analytics(db,req)}
+   if(main&&path==='/api/site-status'&&req.method==='GET'){if(!db)return json({ready:false});try{await schema(db);const t=await templateAsset(req,env);await t.body?.cancel();return json({ready:true,installation:await marker(db),published:await head(db,'published')})}catch{return json({ready:false},503)}}
+   if(main&&path==='/api/track'){if(!db)return new Response(null,{status:204});if(Number(req.headers.get('Content-Length')||0)>2048)return fail('Too large',413);return await analytics(db,req)}
    if(!admin||!path.startsWith('/api/admin/'))return fail('Not found',404);
    const identity=await authenticate(req,env);
    if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Origin')!==ADMIN||!req.headers.get('Content-Type')?.startsWith('application/json')))return fail('Invalid origin or method',403);
-   if(path==='/api/admin/session'&&req.method==='GET'){return json({identity,configured:!!db,logout:env.ACCESS_TEAM_DOMAIN+'/cdn-cgi/access/logout'})}
+   if(path==='/api/admin/session'&&req.method==='GET'){return json({identity,configured:!!db,logout:'/cdn-cgi/access/logout'})}
    if(!db)return fail('Chưa kết nối cơ sở dữ liệu STUDIO_DB.',503);
    await schema(db);
    if(req.method==='GET'&&path==='/api/admin/status'){return json({draft:await head(db,'draft'),published:await head(db,'published'),liveReady:await mainReady(db)})}
@@ -98,6 +102,8 @@ export default {async fetch(req,env,ctx){
    return fail('Not found',404)
   }catch(e){return fail(e.status&&e.status<600?e.message:e.message||'Lỗi hệ thống',e.status||400)}
  }
- if(main&&db&&['/','/index.html','/index'].includes(path)&&['GET','HEAD'].includes(req.method)){try{const res=await publicPage(req,env,db);if(res)return res}catch(e){console.error('Published page fallback',e.message)}}
+ if(main&&db&&['/','/index.html','/index'].includes(path)&&['GET','HEAD'].includes(req.method)){try{const res=await publicPage(req,env,db);if(res)return res}catch(e){console.error('Published page fallback',e.message)}
+ const base=await env.ASSETS.fetch(req);if(req.method==='GET'&&base.ok&&base.headers.get('content-type')?.includes('text/html'))return new HTMLRewriter().on('body',{element(e){e.append('<script src="/studio-track.js"></script>',{html:true})}}).transform(base);return base
+ }
  return env.ASSETS.fetch(req)
 }};
