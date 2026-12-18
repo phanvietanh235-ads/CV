@@ -27,5 +27,11 @@
       "database_name": "va-studio-db",
       "database_id": "1642a789-dfcb-4eff-8c06-f35dc278417a"
     }
+  ],
+  "services": [
+    {
+      "binding": "PUBLIC_SITE",
+      "service": "cv"
+    }
   ]
 }
