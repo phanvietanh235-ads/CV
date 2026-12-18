@@ -1299,5 +1299,5 @@ function initShowcase(){
 }
 initShowcase();
 
-init();
+init().then(()=>{window.vaStudioSnapshot=()=>{if(busy||document.querySelector('#projectDialog[open],#profileDialog[open],#showcaseDialog[open] #studioGalleryEditor:not([hidden])'))throw Error('Hãy lưu hoặc đóng biểu mẫu đang chỉnh sửa trước khi sao lưu / khôi phục.');return structuredClone(data)};}).catch(e=>console.error('Studio init',e));
 </script><script src="./language-switch.js"></script></body></html>
