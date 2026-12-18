@@ -574,7 +574,7 @@ button.youtube-preview{width:100%;padding:0;border:0;border-radius:0;min-height:
 </main>
 <dialog id="projectDialog"><div class="modal-head"><h3 id="formTitle">Thêm dự án</h3><button aria-label="Đóng" data-close="projectDialog" type="button">✕</button></div><div class="modal-body"><form id="projectForm"><div class="fields"><label class="field full">Tên dự án *<input id="projectName" maxlength="150" placeholder="VD: Video giới thiệu sản phẩm" required=""/></label><label class="field full">Giai đoạn nghề nghiệp *<select id="phase" required=""><option value="">Chọn giai đoạn</option><option value="before2022">Trước 2022 — Vinamilk &amp; các nhãn hàng khác</option><option value="phunong">Tại Phú Nông — Truyền thông &amp; Sự kiện</option></select></label><label class="field">Nhóm năng lực<select id="category"></select></label><label class="field">Nhãn hàng / khách hàng<input id="brand" maxlength="120" placeholder="VD: Phú Nông"/></label><label class="field">Năm thực hiện<input id="year" maxlength="30" placeholder="VD: 2021"/></label><label class="field">Vai trò thực tế của ông<input id="projectRole" maxlength="160" placeholder="VD: Quay phim, hậu kỳ"/></label><label class="field full">Mô tả dự án / kết quả<textarea id="description" maxlength="2500" placeholder="Bối cảnh, nhiệm vụ, giải pháp và kết quả có thể kiểm chứng"></textarea></label></div><div class="fields" style="margin-top:16px"><label class="field">Hiển thị<select id="studioAudience"><option value="both">Cả hai hồ sơ</option><option value="fulltime">Chỉ Giới thiệu</option><option value="freelance">Chỉ Freelancer</option></select></label><label class="field">Trang đầu<select id="studioFeatured"><option value="auto">Theo quy tắc mặc định</option><option value="yes">Hiện trên Home</option><option value="no">Không hiện trên Home</option></select></label><label class="field full" style="display:flex;flex-direction:row;align-items:center"><input id="studioHidden" type="checkbox" style="width:auto">Ẩn dự án khỏi website</label></div><div class="asset-editor"><strong>Minh chứng</strong><div class="hint">Thêm nhiều tài sản. Chọn ảnh bìa trong danh sách, kéo thả hoặc dùng mũi tên để đổi thứ tự. Nếu không chọn, dùng ảnh/video mặc định.</div><div class="asset-list" id="assetList"></div><label class="field">Liên kết YouTube, Google Drive hoặc website<input id="assetUrl" placeholder="https://..." type="url"/></label><div class="actions" style="margin-top:8px"><button id="addUrl" type="button">+ Thêm liên kết</button></div><label class="field" style="margin-top:14px">Hoặc tải ảnh / video từ máy<input accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/ogg,video/quicktime" id="assetFiles" multiple="" type="file"/></label><div class="hint">Tối đa 50 MB/tệp; video dài nên dùng YouTube hoặc Drive. MP4 (H.264) dễ phát nhất trên Chrome.</div></div><div class="error" id="formError" role="alert"></div><div class="actions"><button class="primary" id="saveProject" type="submit">Lưu dự án</button><button data-close="projectDialog" type="button">Hủy</button></div></form></div></dialog>
 <dialog id="profileDialog"><div class="modal-head"><h3>Cập nhật hồ sơ cá nhân</h3><button aria-label="Đóng" data-close="profileDialog" type="button">✕</button></div><div class="modal-body"><form id="profileForm"><div class="fields"><label class="field full">Ảnh chân dung<input accept="image/jpeg,image/png,image/webp,image/gif,image/avif" id="portraitFile" type="file"/><span class="hint">Tối đa 10 MB. Ảnh được lưu trong bản xuất.</span></label><div class="full"><button id="removePortrait" type="button">Bỏ ảnh chân dung</button></div><label class="field">Email<input id="email" placeholder="email@example.com" type="email"/></label><label class="field">Số điện thoại / Zalo<input id="phone" placeholder="Số liên hệ" type="tel"/></label><label class="field full">Link Facebook / LinkedIn / website<input id="social" placeholder="https://..." type="url"/></label></div><div class="error" id="profileError"></div><div class="actions"><button class="primary" type="submit">Lưu hồ sơ</button><button data-close="profileDialog" type="button">Hủy</button></div></form></div></dialog>
-<dialog id="viewDialog"><div class="modal-head"><h3 id="viewTitle"></h3><button aria-label="Đóng" data-close="viewDialog" type="button">✕</button></div><div class="modal-body"><div class="eyebrow" id="viewMeta"></div><p class="break" id="viewDescription" style="margin-top:12px"></p><div class="gallery" id="viewGallery"></div></div></dialog><div class="hide" id="toast" role="status"></div>
+<dialog id="viewDialog"><div class="modal-head"><h3 id="viewTitle"></h3><button type="button" id="studioEditViewed" class="studio-detail-edit">✎ Sửa dự án này</button><button aria-label="Đóng" data-close="viewDialog" type="button">✕</button></div><div class="modal-body"><div class="eyebrow" id="viewMeta"></div><p class="break" id="viewDescription" style="margin-top:12px"></p><div class="gallery" id="viewGallery"></div></div></dialog><div class="hide" id="toast" role="status"></div>
 <script src="./portfolio-designs.js"></script>
 <script>
 'use strict';
@@ -637,7 +637,7 @@ function contactLink(wrap,icon,label,href,description){
   svg.setAttribute('aria-hidden','true');
   path.setAttribute('d',contactIcons[icon]);
   svg.append(path);
-  link.append(svg,el('span','',label));
+  const labelNode=el('span','',label);labelNode.id='studio-contact-'+wrap.id+'-'+icon;labelNode.dataset.studioField='contact-label';link.append(svg,labelNode);
   wrap.append(link);
 }
 function renderContacts(profile){
@@ -811,6 +811,7 @@ function playFirstYouTube(g){
  if(play)play.click();
 }
 function viewProject(p,play=false){
+ $('studioEditViewed').onclick=()=>{$('viewDialog').close();openProject(p)};
  $('viewTitle').textContent=p.title;
  $('viewMeta').textContent=[phases.find(a=>a.id===phaseOf(p))?.title,p.category,p.brand,p.year,p.role?'Vai trò: '+p.role:''].filter(Boolean).join(' / ');
  $('viewDescription').textContent=p.description||'';
@@ -1167,7 +1168,7 @@ function enableFeaturedReel(){
 }
 
 function showProduct(index,directProject=null){
-  const p=directProject||featuredProjects[index],count=featuredProjects.length;
+  const p=directProject||featuredProjects[index],count=featuredProjects.length;let edit=$('studioEditProduct');if(!edit){edit=el('button','studio-detail-edit','✎ Sửa dự án này');edit.type='button';edit.id='studioEditProduct';$('productTitle').after(edit)}edit.onclick=()=>openProject(p);
   document.body.dataset.mode='product';
   document.title=p.title+' — Phan Việt Anh';
   $('productPage').hidden=false;
@@ -1269,12 +1270,13 @@ function initShowcase(){
   if(coversStarted||!/^#(?:fulltime|freelance)(?:\/|$)/.test(location.hash))return;coversStarted=true;
   document.querySelectorAll('[data-cover]').forEach(img=>{
    const key=img.dataset.cover.split('/').pop().replace(/\.webp$/,'');
-   const probe=new Image();probe.onload=()=>{img.src=probe.src};probe.onerror=async()=>{const pack=await loadPack(),src=source(pack,key);if(src!==photoPath(key))img.src=src};probe.src=photoPath(key);
+   const probe=new Image();probe.onload=()=>{if(!img.dataset.studioImageOverride)img.src=probe.src};probe.onerror=async()=>{const pack=await loadPack(),src=source(pack,key);if(src!==photoPath(key)&&!img.dataset.studioImageOverride)img.src=src};probe.src=photoPath(key);
   });
  }
  startCovers();window.addEventListener('hashchange',startCovers);
  document.getElementById('showcaseClose').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
  dialog.addEventListener('close',()=>{session++;editor.hidden=true;gallery.replaceChildren();links.replaceChildren()});
+ document.querySelectorAll('[data-showcase]').forEach(button=>{const key=button.dataset.showcase;for(const [field,node] of [['cover',button.querySelector('img')],['title',button.querySelector('.showcase-caption strong')],['sub',button.querySelector('.showcase-caption > span:not(.showcase-more)')],['more',button.querySelector('.showcase-more')]]){if(node){node.id='studio-showcase-'+key+'-'+field;node.dataset.studioField=field}}});
  document.querySelectorAll('[data-showcase]').forEach(button=>button.addEventListener('click',async()=>{
  const base=showcaseGroups.find(g=>g.key===button.dataset.showcase);if(!base)return;const group=effective(base);editor.hidden=true;const run=++session;document.getElementById('showcaseTitle').textContent=group.title;desc.replaceChildren();links.replaceChildren();gallery.replaceChildren();notice.hidden=true;
  for(const line of group.desc){const p=document.createElement('p');p.textContent=line;desc.append(p)}
@@ -1309,6 +1311,7 @@ function initShowcase(){
  }));
 }
 initShowcase();
+const studioDetailStyle=document.createElement('style');studioDetailStyle.textContent='.studio-detail-edit{display:none!important}body.va-studio-edit .studio-detail-edit,body.va-studio-projects .studio-detail-edit{display:inline-flex!important}';document.head.append(studioDetailStyle);
 
 init().then(()=>{window.vaStudioSnapshot=()=>{if(busy||document.querySelector('#projectDialog[open],#profileDialog[open],#showcaseDialog[open] #studioGalleryEditor:not([hidden])'))throw Error('Hãy lưu hoặc đóng biểu mẫu đang chỉnh sửa trước khi sao lưu / khôi phục.');return structuredClone(data)};window.vaStudioProjects={
  list:()=>data.projects.map(p=>({id:p.id,title:p.title,phase:phaseOf(p),category:workCategory(p),brand:p.brand||'',hidden:!!p.hidden,audience:p.audience||'both',featured:p.featured??null,assets:p.assets.length,home:featuredProjects.some(x=>x.id===p.id)})),
