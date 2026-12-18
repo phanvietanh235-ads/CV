@@ -19,5 +19,12 @@
   "keep_vars": true,
   "vars": {
     "ACCESS_TEAM_DOMAIN": "https://damp-frog-7152.cloudflareaccess.com"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "STUDIO_DB",
+      "database_name": "va-studio-db",
+      "database_id": "1642a789-dfcb-4eff-8c06-f35dc278417a"
+    }
+  ]
 }
