@@ -1,7 +1,7 @@
 {
   "name": "cv-studio-test",
   "compatibility_date": "2026-12-08",
-  "main": "thumbnail-worker.js",
+  "main": "studio-backend.js",
   "observability": {
     "enabled": true
   },
@@ -9,7 +9,15 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/__ytthumb/*"
+      "/__ytthumb/*",
+      "/api/*",
+      "/published-template",
+      "/published-template.html",
+      "/studio-backend.js"
     ]
+  },
+  "keep_vars": true,
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://damp-frog-7152.cloudflareaccess.com"
   }
 }
