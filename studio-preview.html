@@ -1225,6 +1225,35 @@ function initShowcase(){
  const photoPath=key=>'./showcase/'+key+'.webp';
  const loadPack=()=>packPromise||(packPromise=fetch('./showcase-data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('No bundled photos');return r.json()}).then(data=>data&&typeof data==='object'?data:{}).catch(()=>({})));
  const source=(pack,key)=>typeof pack[key]==='string'&&pack[key].startsWith('data:image/webp;base64,')?pack[key]:photoPath(key);
+
+ const storeKey='va-studio-showcases-v1';
+ const getStore=()=>{try{return JSON.parse(localStorage.getItem(storeKey))||{}}catch{return {}}};
+ const studioLang=()=>new URLSearchParams(location.search).get('lang')==='en'?'en':'vi';
+ const originalPhotos=g=>Array.from({length:g.count},(_,i)=>({key:keyOf(g.key,i+1)}));
+ const effective=base=>{const saved=getStore()[base.key]||{};return {...base,...(saved[studioLang()]||{}),photos:saved.photos||originalPhotos(base)}};
+ const editButton=document.createElement('button');editButton.type='button';editButton.id='studioGalleryEdit';editButton.textContent='✎ Chỉnh nội dung & ảnh';dialog.querySelector('.modal-head').insertBefore(editButton,document.getElementById('showcaseClose'));
+ const editor=document.createElement('div');editor.id='studioGalleryEditor';editor.hidden=true;dialog.querySelector('.modal-body').prepend(editor);
+ const sheet=document.createElement('style');sheet.textContent='#studioGalleryEdit{display:none}body.va-studio-edit #studioGalleryEdit,body.va-studio-projects #studioGalleryEdit{display:inline-flex}#studioGalleryEditor{padding:16px;margin-bottom:20px;background:#eef4ff;border:1px solid #b4c7e9;border-radius:12px;color:#24344e}#studioGalleryEditor[hidden]{display:none!important}#studioGalleryEditor label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}#studioGalleryEditor input,#studioGalleryEditor textarea{background:white;color:#24344e;border-color:#c1cde0}#studioGalleryEditor .sg-row{display:flex;gap:6px;align-items:center;margin:7px 0;flex-wrap:wrap}#studioGalleryEditor .sg-row input{flex:1;min-width:120px}#studioGalleryEditor button{min-height:34px;padding:5px 9px}#studioGalleryEditor .sg-photo{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;padding:7px;background:white;border:1px solid #ccd8ed;border-radius:8px;margin:5px 0;cursor:grab}#studioGalleryEditor .sg-photo img{width:70px;height:55px;object-fit:cover;border-radius:5px}#studioGalleryEditor .sg-error{color:#a32c20;font-size:13px;white-space:pre-wrap}#studioGalleryEditor .sg-hint{font-size:12px;color:#52617a}';document.head.append(sheet);
+ function safeImage(url){try{return new URL(url).protocol==='https:'}catch{return false}}
+ function safeLink(url){return /^#(?:fulltime|freelance|home)(?:\/[\w-]+)?$/.test(url)||!!validUrl(url)}
+ function photoSrc(photo,pack){return photo.key?source(pack,photo.key):photo.url}
+ function openEditor(){
+  const base=showcaseGroups.find(g=>g.key===dialog.dataset.showcase);if(!base)return;const group=effective(base),lang=studioLang();let photos=structuredClone(group.photos),videoLinks=structuredClone(group.links);editor.hidden=false;
+  editor.innerHTML='<h3>Quản lý nội dung chi tiết</h3><p class="sg-hint">Chữ và link theo ngôn ngữ đang chọn; ảnh dùng chung cho cả hai ngôn ngữ và hai nhánh hồ sơ. Chỉ lưu tại trình duyệt này.</p><label>Tiêu đề trong cửa sổ</label><input data-sg="title"><label>Mô tả (mỗi đoạn cách nhau một dòng trống)</label><textarea data-sg="desc" rows="6"></textarea><label>Video / liên kết</label><div data-sg="links"></div><button type="button" data-sg="addlink">+ Thêm liên kết</button><label>Thư viện ảnh — kéo thả để đổi thứ tự</label><div data-sg="photos"></div><div class="sg-row"><input data-sg="url" placeholder="https://..."><button type="button" data-sg="addurl">+ Thêm ảnh URL</button></div><label>Thêm ảnh từ máy (tối đa 1 MB/ảnh)</label><input data-sg="file" type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif"><p class="sg-hint">Có thể kéo ảnh từ máy vào vùng bên dưới.</p><div data-sg="drop" style="border:1px dashed #9baac0;padding:16px;text-align:center;border-radius:8px">Thả ảnh vào đây</div><p class="sg-error" data-sg="error" role="alert"></p><div class="sg-row"><button type="button" class="primary" data-sg="save">Lưu thay đổi</button><button type="button" data-sg="cancel">Hủy</button><button type="button" data-sg="reset">Khôi phục mục</button><button type="button" data-sg="backup">Xuất JSON gallery</button></div>';
+  const q=x=>editor.querySelector('[data-sg="'+x+'"]'),error=t=>q('error').textContent=t; q('title').value=document.getElementById('showcaseTitle').textContent; q('desc').value=[...desc.querySelectorAll('p')].map(p=>p.textContent).join('\n\n');
+  const displayed=[...links.querySelectorAll('.showcase-video-link > button, a.btn')];videoLinks=videoLinks.map((pair,i)=>[displayed[i]?.textContent.replace(/^▶\s*/,'').replace(/\s*↗$/,'')||pair[0],pair[1]]);
+  function btn(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
+  function drawLinks(){const wrap=q('links');wrap.replaceChildren();videoLinks.forEach((v,i)=>{const row=document.createElement('div');row.className='sg-row';for(const [j,placeholder] of ['Tên nút','URL YouTube / liên kết'].entries()){const input=document.createElement('input');input.placeholder=placeholder;input.value=v[j];input.oninput=()=>v[j]=input.value;row.append(input)}row.append(btn('↑',()=>{if(i>0){[videoLinks[i-1],videoLinks[i]]=[videoLinks[i],videoLinks[i-1]];drawLinks()}}),btn('↓',()=>{if(i<videoLinks.length-1){[videoLinks[i+1],videoLinks[i]]=[videoLinks[i],videoLinks[i+1]];drawLinks()}}),btn('Xóa',()=>{videoLinks.splice(i,1);drawLinks()}));wrap.append(row)})}
+  function drawPhotos(){const wrap=q('photos');wrap.replaceChildren();photos.forEach((photo,i)=>{const row=document.createElement('div');row.className='sg-photo';row.draggable=true;const img=document.createElement('img');img.alt='Ảnh '+(i+1);img.src=photo.key?photoPath(photo.key):photo.url;if(photo.key)img.onerror=async()=>{img.onerror=null;img.src=source(await loadPack(),photo.key)};const controls=document.createElement('div');controls.className='sg-row';const name=document.createElement('small');name.textContent='Ảnh '+(i+1);controls.append(name,btn('↑',()=>move(i,-1)),btn('↓',()=>move(i,1)),btn('Xóa',()=>{photos.splice(i,1);drawPhotos()}));row.append(img,controls);row.ondragstart=e=>{e.dataTransfer.setData('text/plain','studio-photo:'+i);e.dataTransfer.effectAllowed='move'};row.ondragover=e=>e.preventDefault();row.ondrop=e=>{e.preventDefault();const m=e.dataTransfer.getData('text/plain').match(/^studio-photo:(\d+)$/);if(m){const n=Number(m[1]);if(n>=0&&n<photos.length&&n!==i){photos.splice(i,0,photos.splice(n,1)[0]);drawPhotos()}}};wrap.append(row)})}
+  function move(i,delta){let j=i+delta;if(j>=0&&j<photos.length){[photos[i],photos[j]]=[photos[j],photos[i]];drawPhotos()}}
+  async function files(list){error('');for(const f of list){if(!/^image\/(?:jpeg|png|webp|avif)$/.test(f.type)||f.size>1024*1024){error('Ảnh '+f.name+' không hợp lệ hoặc vượt 1 MB.');continue}try{const url=await new Promise((res,rej)=>{let reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(f)});photos.push({url})}catch{error('Không đọc được '+f.name)}}drawPhotos()}
+  q('addlink').onclick=()=>{videoLinks.push(['','']);drawLinks()};q('addurl').onclick=()=>{const url=q('url').value.trim();if(!safeImage(url)){error('Nhập đường dẫn ảnh HTTPS hợp lệ.');return}photos.push({url});q('url').value='';error('');drawPhotos()};q('file').onchange=e=>files(e.target.files);q('drop').ondragover=e=>e.preventDefault();q('drop').ondrop=e=>{e.preventDefault();files(e.dataTransfer.files)};
+  const reopen=()=>{editor.hidden=true;document.querySelector('[data-showcase="'+base.key+'"]')?.click()};
+  q('save').onclick=()=>{const title=q('title').value.trim(),paragraphs=q('desc').value.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);if(!title){error('Nhập tiêu đề.');return}if(videoLinks.some(v=>!v[0].trim()||!safeLink(v[1].trim()))){error('Mỗi liên kết cần tên và URL hợp lệ.');return}const store=getStore();const saved=store[base.key]||{};store[base.key]={...saved,[lang]:{title,desc:paragraphs,links:videoLinks.map(v=>v.map(x=>x.trim()))},photos};try{localStorage.setItem(storeKey,JSON.stringify(store));reopen()}catch{error('Bộ nhớ trình duyệt đầy. Giảm dung lượng ảnh hoặc dùng link HTTPS. Chưa lưu thay đổi.')}};
+  q('cancel').onclick=()=>editor.hidden=true;q('reset').onclick=()=>{if(!confirm('Khôi phục chữ/link của ngôn ngữ này và ảnh dùng chung về bản gốc?'))return;const store=getStore();if(store[base.key]){delete store[base.key][lang];delete store[base.key].photos}try{localStorage.setItem(storeKey,JSON.stringify(store));reopen()}catch{error('Không thể lưu')}};q('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(getStore(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='va-studio-galleries.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};drawLinks();drawPhotos();
+ }
+ editButton.onclick=openEditor;
+
  function startCovers(){
   if(coversStarted||!/^#(?:fulltime|freelance)(?:\/|$)/.test(location.hash))return;coversStarted=true;
   document.querySelectorAll('[data-cover]').forEach(img=>{
@@ -1234,9 +1263,9 @@ function initShowcase(){
  }
  startCovers();window.addEventListener('hashchange',startCovers);
  document.getElementById('showcaseClose').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}});
- dialog.addEventListener('close',()=>{session++;gallery.replaceChildren();links.replaceChildren()});
+ dialog.addEventListener('close',()=>{session++;editor.hidden=true;gallery.replaceChildren();links.replaceChildren()});
  document.querySelectorAll('[data-showcase]').forEach(button=>button.addEventListener('click',async()=>{
- const group=showcaseGroups.find(g=>g.key===button.dataset.showcase);if(!group)return;const run=++session;document.getElementById('showcaseTitle').textContent=group.title;desc.replaceChildren();links.replaceChildren();gallery.replaceChildren();notice.hidden=true;
+ const base=showcaseGroups.find(g=>g.key===button.dataset.showcase);if(!base)return;const group=effective(base);editor.hidden=true;const run=++session;document.getElementById('showcaseTitle').textContent=group.title;desc.replaceChildren();links.replaceChildren();gallery.replaceChildren();notice.hidden=true;
  for(const line of group.desc){const p=document.createElement('p');p.textContent=line;desc.append(p)}
  for(const [label,url] of group.links){
   if(yt(url)){
@@ -1258,12 +1287,12 @@ function initShowcase(){
    links.append(a);
   }
  }
- dialog.dataset.showcase=group.key;dialog.showModal();dialog.scrollTop=0;
+ dialog.dataset.showcase=group.key;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  const pack=await loadPack();if(run!==session)return;
- let remaining=group.count,loaded=0;
- for(let n=1;n<=group.count;n++){
-  const key=keyOf(group.key,n),src=source(pack,key),a=document.createElement('a'),img=new Image();a.href=photoPath(key);a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;img.alt=group.title+' — ảnh '+n;img.decoding='async';a.append(img);gallery.append(a);
-  if(src.startsWith('data:'))a.addEventListener('click',e=>{e.preventDefault();const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));window.open(url,'_blank','noopener,noreferrer');setTimeout(()=>URL.revokeObjectURL(url),60000)});
+ let remaining=group.photos.length,loaded=0;if(!remaining)notice.hidden=false;
+ for(let n=1;n<=group.photos.length;n++){
+  const photo=group.photos[n-1],src=photoSrc(photo,pack),a=document.createElement('a'),img=new Image();a.href=photo.key?photoPath(photo.key):photo.url;a.target='_blank';a.rel='noopener noreferrer';a.hidden=true;img.alt=group.title+' — ảnh '+n;img.decoding='async';a.append(img);gallery.append(a);
+  if(src.startsWith('data:'))a.addEventListener('click',e=>{e.preventDefault();const bytes=Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:src.slice(5,src.indexOf(';'))}));window.open(url,'_blank','noopener,noreferrer');setTimeout(()=>URL.revokeObjectURL(url),60000)});
   const done=ok=>{if(run!==session)return;if(ok){loaded++;a.hidden=false}else a.remove();remaining--;if(!remaining)notice.hidden=loaded>0};img.onload=()=>done(true);img.onerror=()=>done(false);img.src=src;
  }
  }));
