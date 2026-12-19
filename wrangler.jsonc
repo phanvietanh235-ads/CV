@@ -13,7 +13,10 @@
       "/api/*",
       "/published-template",
       "/published-template.html",
-      "/studio-backend.js"
+      "/studio-backend.js",
+      "/",
+      "/index",
+      "/index.html"
     ]
   },
   "keep_vars": true,
