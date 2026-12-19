@@ -1,6 +1,7 @@
 // VA Studio: protected control plane, public read-only site, shared D1.
 import thumbnail from './thumbnail-worker.js';
-const MAIN='https://cv.phanvietanh-ads.workers.dev', ADMIN='https://cv-studio-test.phanvietanh-ads.workers.dev';
+const MAIN='https://cv.phanvietanh-ads.workers.dev';
+const ADMIN_ORIGINS=new Set(['https://cv-studio-test.phanvietanh-ads.workers.dev','https://admin.phanvietanh-ads.workers.dev']);
 const LIMIT=8*1024*1024, CHUNK=180000;
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(message,status=400)=>json({error:message},status);
@@ -81,7 +82,8 @@ async function stats(db){const since=new Date(Date.now()-30*86400000).toISOStrin
 async function mainCheck(db,env){try{const r=env.PUBLIC_SITE?await env.PUBLIC_SITE.fetch(new Request(MAIN+'/api/site-status',{method:'GET'})):await fetch(MAIN+'/api/site-status',{cache:'no-store'});let x;try{x=await r.json()}catch{return {ready:false,reason:'Website chính trả HTTP '+r.status+' nhưng không có JSON trạng thái.'}}if(!r.ok||x.ready!==true)return {ready:false,reason:'Worker chính chưa sẵn sàng (HTTP '+r.status+'). Kiểm tra build và binding D1.'};if(x.installation!==await marker(db))return {ready:false,reason:'Hai Worker chưa dùng chung cơ sở dữ liệu.'};return {ready:true,reason:''}}catch(e){return {ready:false,reason:'Không gọi được Worker chính: '+String(e.message||e).slice(0,180)}}}
 async function mainReady(db,env){return (await mainCheck(db,env)).ready}
 export default {async fetch(req,env,ctx){
- const u=new URL(req.url),path=u.pathname,admin=u.origin===ADMIN,main=u.origin===MAIN,db=env.STUDIO_DB;
+ const u=new URL(req.url),path=u.pathname,admin=ADMIN_ORIGINS.has(u.origin),main=u.origin===MAIN,db=env.STUDIO_DB;
+ if(admin&&['/','/index','/index.html'].includes(path)&&['GET','HEAD'].includes(req.method)){try{await authenticate(req,env);return Response.redirect(u.origin+'/studio.html',302)}catch(e){return fail(e.message,e.status||403)}}
  if(path.startsWith('/__ytthumb/'))return thumbnail.fetch(req,env,ctx);
  if(path==='/published-template.html'||path==='/published-template'||path.startsWith('/studio-backend'))return new Response('Not found',{status:404});
  if(path.startsWith('/api/')){
@@ -90,7 +92,7 @@ export default {async fetch(req,env,ctx){
    if(main&&path==='/api/track'){if(!db)return new Response(null,{status:204});if(Number(req.headers.get('Content-Length')||0)>2048)return fail('Too large',413);return await analytics(db,req)}
    if(!admin||!path.startsWith('/api/admin/'))return fail('Not found',404);
    const identity=await authenticate(req,env);
-   if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Origin')!==ADMIN||!req.headers.get('Content-Type')?.startsWith('application/json')))return fail('Invalid origin or method',403);
+   if(req.method!=='GET'&&(req.method!=='POST'||req.headers.get('Origin')!==u.origin||!req.headers.get('Content-Type')?.startsWith('application/json')))return fail('Invalid origin or method',403);
    if(path==='/api/admin/session'&&req.method==='GET'){return json({identity,configured:!!db,logout:'/cdn-cgi/access/logout'})}
    if(!db)return fail('Chưa kết nối cơ sở dữ liệu STUDIO_DB.',503);
    await schema(db);
